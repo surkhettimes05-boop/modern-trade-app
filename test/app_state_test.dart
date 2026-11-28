@@ -8,6 +8,7 @@ import 'test_helpers.dart';
 
 const stateProduct = Product(
   id: 'p',
+  sku: 'RICE',
   name: 'Rice',
   brand: 'NOVA',
   category: 'Food',
@@ -104,9 +105,20 @@ void main() {
 }
 
 Future<CustomerOrder> _checkout(AppState state) => state.checkout(
+  acceptedQuote: signedQuote('s', 'c'),
   deliveryType: 'PICKUP',
   name: 'Asha',
   phone: '9812345678',
   address: '',
   postalCode: '',
+);
+
+MemberPricingQuote signedQuote(String store, String customer, {bool expired = false}) => MemberPricingQuote(
+  id: 'quote-1', storeReference: store, customerReference: customer,
+  items: const [MemberPricingQuoteItem(sku: 'RICE', regularUnitMinor: 10000,
+    appliedUnitMinor: 10000, savingPerUnitMinor: 0, quantity: 1,
+    lineDiscountMinor: 0, lineTotalMinor: 10000)],
+  regularSubtotalMinor: 10000, discountTotalMinor: 0, finalTotalMinor: 10000,
+  expiresAt: DateTime.now().add(Duration(minutes: expired ? -1 : 5)),
+  signedQuoteToken: 'test-signed-quote-token-123456', membershipStatus: 'ACTIVE',
 );
