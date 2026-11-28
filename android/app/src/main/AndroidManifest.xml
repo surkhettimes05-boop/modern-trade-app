@@ -3,7 +3,7 @@
     <application
         android:label="PASALHO"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/pasalho_emblem">
         <activity
             android:name=".MainActivity"
             android:exported="true"
