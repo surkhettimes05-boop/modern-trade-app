@@ -33,6 +33,9 @@ class MemberPricingRepository {
     required String storeId,
     required List<CartLine> lines,
   }) async {
+    if (lines.isEmpty || lines.any((line) => line.product.sku == null || line.product.sku!.trim().isEmpty || line.quantity < 1)) {
+      throw const ApiException('Cart contains invalid pricing items.');
+    }
     final response = await api.post(
       '/api/customer-pricing/app/quotes',
       body: {
@@ -59,6 +62,11 @@ class MemberPricingRepository {
         'The authoritative price quote is incomplete or expired.',
         kind: ApiErrorKind.invalidResponse,
       );
+    }
+    final expected = {for (final line in lines) line.product.sku: line.quantity};
+    final actual = {for (final item in quote.items) item.sku: item.quantity};
+    if (expected.length != lines.length || actual.length != quote.items.length || expected.entries.any((entry) => actual[entry.key] != entry.value)) {
+      throw const ApiException('The quote does not match the cart.', kind: ApiErrorKind.invalidResponse);
     }
     return quote;
   }
