@@ -22,7 +22,7 @@ class NovaLogo extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              'N',
+              'P',
               style: TextStyle(
                 color: AppColors.lime,
                 fontSize: compact ? 18 : 21,
@@ -31,29 +31,7 @@ class NovaLogo extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'NOVA',
-                style: TextStyle(
-                  height: .9,
-                  letterSpacing: -.5,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                'MART',
-                style: TextStyle(
-                  height: .9,
-                  letterSpacing: -.5,
-                  color: AppColors.brand,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
+          const Text('PASALHO', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900, letterSpacing: .4)),
         ],
       );
 }
