@@ -478,6 +478,7 @@ class AppState extends ChangeNotifier {
   Future<List<CustomerOrder>> loadOrders() => customerRepository.loadOrders();
 
   Future<CustomerOrder> checkout({
+    MemberPricingQuote? acceptedQuote,
     required String deliveryType,
     required String name,
     required String phone,
@@ -498,10 +499,13 @@ class AppState extends ChangeNotifier {
       throw const ApiException('Choose a live store before checkout');
     }
     if (cart.isEmpty) throw const ApiException('Your cart is empty');
+    if (acceptedQuote == null) throw const ApiException('Review the server pricing quote first.');
+    validatePricingQuote(acceptedQuote);
     final order = await checkoutRepository.checkout(
       store: store,
       customer: customer!,
       lines: cart,
+      quote: acceptedQuote,
       details: CheckoutDetails(
         deliveryType: deliveryType,
         name: name,
