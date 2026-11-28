@@ -140,6 +140,7 @@ class AppState extends ChangeNotifier {
   late final CheckoutRepository checkoutRepository;
   late final CustomerRepository customerRepository;
   final CartController cartController = CartController();
+  List<Campaign> campaigns = const [];
   List<Product> products = const [];
   List<ProductCategory> categories = const [];
   List<StoreLocation> stores = const [];
@@ -200,11 +201,13 @@ class AppState extends ChangeNotifier {
     try {
       final catalog = await catalogRepository.load();
       products = catalog.products;
+      campaigns = catalog.campaigns;
       categories = catalog.categories;
       stores = catalog.stores;
       usingFallbackCatalog = false;
     } catch (exception) {
       products = _fallbackProducts;
+      campaigns = const [];
       categories = _fallbackCategories;
       stores = const [
         StoreLocation(
@@ -458,7 +461,7 @@ class AppState extends ChangeNotifier {
       );
     }
     final store = selectedStore;
-    if (store == null || store.id == 'offline-store') {
+    if (usingFallbackCatalog || store == null || store.id == 'offline-store' || store.temporarilyClosed) {
       throw const ApiException('Choose a live store before checkout');
     }
     if (cart.isEmpty) throw const ApiException('Your cart is empty');
