@@ -12,6 +12,7 @@ import '../repositories/cart_controller.dart';
 import '../repositories/catalog_repository.dart';
 import '../repositories/checkout_repository.dart';
 import '../repositories/customer_repository.dart';
+import '../repositories/member_pricing_repository.dart';
 
 const _fallbackProducts = <Product>[
   Product(
@@ -123,6 +124,7 @@ class AppState extends ChangeNotifier {
     catalogRepository = CatalogRepository(this.api);
     checkoutRepository = CheckoutRepository(this.api);
     customerRepository = CustomerRepository(this.api);
+    memberPricingRepository = MemberPricingRepository(this.api);
     this.api.onSessionExpired = _onSessionExpired;
   }
 
@@ -139,6 +141,37 @@ class AppState extends ChangeNotifier {
   late final CatalogRepository catalogRepository;
   late final CheckoutRepository checkoutRepository;
   late final CustomerRepository customerRepository;
+  late final MemberPricingRepository memberPricingRepository;
+
+  Future<MemberPricingQuote> requestPricingQuote() async {
+    final store = selectedStore;
+    final buyer = customer;
+    if (store == null || buyer == null || usingFallbackCatalog ||
+        store.temporarilyClosed || store.id == 'offline-store' || cart.isEmpty) {
+      throw const ApiException('Sign in and choose a live store with a nonempty cart.');
+    }
+    final quote = await memberPricingRepository.createQuote(
+      storeId: store.id,
+      lines: cart,
+    );
+    validatePricingQuote(quote);
+    return quote;
+  }
+
+  void validatePricingQuote(MemberPricingQuote quote) {
+    final lines = cart;
+    final quantities = {for (final line in lines) line.product.sku: line.quantity};
+    if (quote.isExpired || quote.signedQuoteToken.isEmpty ||
+        quote.customerReference != customer?.id ||
+        quote.storeReference != selectedStore?.id ||
+        usingFallbackCatalog || selectedStore?.temporarilyClosed == true ||
+        quantities.length != lines.length || quote.items.length != lines.length ||
+        quote.items.map((item) => item.sku).toSet().length != lines.length ||
+        quote.items.any((item) => quantities[item.sku] != item.quantity)) {
+      throw const ApiException('Pricing changed or expired. Review a fresh quote.');
+    }
+  }
+
   final CartController cartController = CartController();
   List<Campaign> campaigns = const [];
   List<Product> products = const [];
