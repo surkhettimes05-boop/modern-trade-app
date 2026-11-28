@@ -35,7 +35,7 @@ class HomeScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 30, 16, 14),
               child: SectionHeading(
-                eyebrow: 'StoreSync opening range',
+                eyebrow: 'Explore our range',
                 title: 'Shop by category',
                 action: TextButton(
                     onPressed: () => onShop(null),
