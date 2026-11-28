@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
@@ -13,23 +15,7 @@ class NovaLogo extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: compact ? 34 : 40,
-            height: compact ? 34 : 40,
-            decoration: BoxDecoration(
-              color: AppColors.brand,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              'P',
-              style: TextStyle(
-                color: AppColors.lime,
-                fontSize: compact ? 18 : 21,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
+          Image.memory(_pasalhoEmblem, width: compact ? 34 : 40, height: compact ? 34 : 40, fit: BoxFit.contain, semanticLabel: 'PASALHO emblem'),
           const SizedBox(width: 8),
           const Text('PASALHO', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w900, letterSpacing: .4)),
         ],
@@ -369,3 +355,5 @@ class EmptyState extends StatelessWidget {
         ),
       );
 }
+
+final _pasalhoEmblem = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAFcAAABgBAMAAACamfNKAAAAGFBMVEX//Oz/+er/+en++er++ee7sWoSPyoNOyZtVbqjAAAEV0lEQVR42u2Xz28bVRDHv2MbUVXE+14wUisg2d0WqQLUpFHLrVUcYvWGFEDc+4/xF6RqxZWgxE6QEKimCukBuXFMyQV1s+85caUEOTsc9q29vxPOsLfd/ezsvJnvzLxHLi59BRX8i+s/B7NSWsDKh2upe3Kfwcedy8H+q1UAGxU7D6Z4BvlkfFcCAHu7ts5msCrjC3jr0/CWrs78fZqBObHA4DD6lBrdHDfilsXbn1yZuPcezkotH++J6U1jtzzOXjO+8vu6NHQjAQAKIAGgMYQogQkA1IZU1RUB0AM9LHYjWAbAm65wb28CAFNxNBg3AHiOIpx9WL0CXGVdGA1qAODOgACMNgFgqyQazwGMF0KPPtAAcTHMBCBaEwHAconlxQgCQFsAuDjOFQFgM/FcyVI9rybeLf2AyrLWWT3L/dEapVPG+vXW5weTREzg4CMpRVY7yl930zDNvHgkVY6EJfcfO+lK6X15TeeV3enZ9Ws/mT+ygYO7t3RBszi7Xhsm0i0PnSIWPLw5SAjpr49vnRY3ImlMG8szri7pWhPTIXwoylocy4Q2yCptiMMvYjDfKe+e1NBTbVjCuJzKd1QqTFpMhWSckiqVxCipIqe6/YNE2ZGYdUKaHryawIawfm4n3VDVr8JmOhRTGIIBkN9x0ip68igj/qox7HA/Ac/y+8MwqEKLpM/csfuJSsH4N6h5DQC1NAz436RCh+PNxfzqVniTnCQ0++4g+ioTuuDrvoo1/JOm6z6tFM7BYD0+HGa+19OwZizXPFfE3pEFuv9joeVKwg6XjolgcMHsruU+9cPgPrwELLq1VQCYtS4Bd1tSkACgRDms1E2v5QrW6uL9Rv1k9Z17rqWiEmknxlsSDvaaYs+1dMHrRKWokzXwypSV+/XRdGqkfD5ZA+BoEqa6/CNxD7EqjMPnLQDHLqk+wuWNd+sm/+MUTGgJAJL8g42oUtznD8Ok65QbVlcCgPB7bXe6T7ByVUc+AQDVf+k4E5G0TMO0fhc6DhvD6G0v/NpomehKY5g7i3HL1A/DU/92sdtyojYW9RwVOh3B9Wdhz3jpdFuuSLUx8ux4iqgfOsE75y2X07qIVmng+uPwx97coZutEN5OwD3jTidYyfZ16os4HDxtmkacN7aso4UY7PSE8WImz7DfiQ+g887ILM+WGcNUf7kcF+wfIgwy336RMUxWb2eQUHcQfnsUNNMzTlr97+byxM/tBePFZBCxr9aXdBKuCQDwlnY/M7/2oyL0ttwDmYR1qJa5Zqh1q78+KUIXMiVRAgDP9kMvyF+/IQAEg7wNFdsAeNt6Y5nhYuQhIXSmb7ANwJuPYsGdyWud32S4jarxoifKTkACgDeL43kjyFIYAq93rbrZxfNO2dmKAW7b+NMxsYBdZnnEnq35OIwF788NSmAS3jGBjRdWp/yIp9oaGJnTlOLymcI2AJghP3aKtz+TVsVmN1uxC8/dtfzD3v/n7ouvfwBs0ZI3Plg0CAAAAABJRU5ErkJggg==');
