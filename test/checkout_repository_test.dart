@@ -11,6 +11,7 @@ import 'test_helpers.dart';
 
 const product = Product(
   id: 'p1',
+  sku: 'RICE-001',
   name: 'Rice',
   brand: 'NOVA',
   category: 'Food',
@@ -21,6 +22,7 @@ const product = Product(
 );
 const store = StoreLocation(id: 's1', name: 'NOVA MART');
 const customer = Customer(id: 'c1');
+const quoteResponse = {'quote': {'signedQuoteToken': 'signed-quote-token-for-contract-tests'}};
 const details = CheckoutDetails(
   deliveryType: 'DELIVERY',
   name: 'Asha',
@@ -50,8 +52,16 @@ void main() {
             ]
           });
         }
-        if (request.url.path == '/api/checkout/cod') {
+        if (request.url.path == '/api/addresses') {
+          return jsonResponse({'id': 'saved-address'});
+        }
+        if (request.url.path == '/api/customer-pricing/app/quotes') {
+          return jsonResponse(quoteResponse);
+        }
+        if (request.url.path == '/api/app/checkout/cod') {
           final body = jsonDecode(request.body) as Map;
+          expect(body['signed_quote_token'], quoteResponse['quote']!['signedQuoteToken']);
+          expect(body['address_id'], 'saved-address');
           expect(body['shipping_municipality_id'], 1);
           expect(body['shipping_ward_id'], 2);
           expect(body.containsKey('shipping_city'), isFalse);
@@ -73,10 +83,12 @@ void main() {
     expect(paths, [
       '/api/shopping-cart',
       '/api/shopping-cart/cart-1/items',
-      '/api/checkout/cod',
+      '/api/addresses',
+      '/api/customer-pricing/app/quotes',
+      '/api/app/checkout/cod',
     ]);
     expect(
-      (await SharedPreferences.getInstance()).getString('checkout_attempt_v2'),
+      (await SharedPreferences.getInstance()).getString('checkout_attempt_v3'),
       isNull,
     );
   });
@@ -93,7 +105,9 @@ void main() {
           if (request.url.path == '/api/shopping-cart') {
             return jsonResponse({'id': 'cart-1'});
           }
-          if (request.url.path == '/api/checkout/cod') {
+          if (request.url.path == '/api/addresses') return jsonResponse({'id': 'saved-address'});
+          if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse);
+          if (request.url.path == '/api/app/checkout/cod') {
             keys.add(
               (jsonDecode(request.body) as Map)['idempotency_key'].toString(),
             );
@@ -147,7 +161,7 @@ void main() {
       throwsA(isA<ApiException>()),
     );
     expect(
-      (await SharedPreferences.getInstance()).getString('checkout_attempt_v2'),
+      (await SharedPreferences.getInstance()).getString('checkout_attempt_v3'),
       isNotNull,
     );
   });
@@ -160,6 +174,7 @@ void main() {
           return jsonResponse({'id': 'cart-1'});
         }
         if (request.url.path.endsWith('/items')) return jsonResponse({});
+        if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse);
         body = jsonDecode(request.body) as Map<String, dynamic>;
         return jsonResponse({'id': 'order'});
       }),
@@ -175,6 +190,7 @@ void main() {
       ),
     );
     expect(body['delivery_type'], 'PICKUP');
+    expect(body['signed_quote_token'], quoteResponse['quote']!['signedQuoteToken']);
     expect(body.containsKey('shipping_address'), isFalse);
     expect(body.containsKey('shipping_city'), isFalse);
   });
