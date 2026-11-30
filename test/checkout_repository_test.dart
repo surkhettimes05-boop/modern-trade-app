@@ -44,7 +44,11 @@ void main() {
         }
         if (request.url.path.endsWith('/items')) {
           expect(request.method, 'PUT');
-          expect(jsonDecode(request.body), {'items': [{'product_id': 'p1', 'quantity': 1}]});
+          expect(jsonDecode(request.body), {
+            'items': [
+              {'product_id': 'p1', 'quantity': 1}
+            ]
+          });
         }
         if (request.url.path == '/api/checkout/cod') {
           final body = jsonDecode(request.body) as Map;
@@ -102,11 +106,11 @@ void main() {
         }),
       );
       Future<CustomerOrder> args() => repo.checkout(
-        store: store,
-        customer: customer,
-        lines: const [CartLine(product: product, quantity: 1)],
-        details: details,
-      );
+            store: store,
+            customer: customer,
+            lines: const [CartLine(product: product, quantity: 1)],
+            details: details,
+          );
       await expectLater(
         args(),
         throwsA(

@@ -149,9 +149,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final municipality = _areas
-        .where((area) => area['id'] == _municipalityId)
-        .firstOrNull;
+    final municipality =
+        _areas.where((area) => area['id'] == _municipalityId).firstOrNull;
     final wards = (municipality?['wards'] as List?) ?? [];
     final fee = num.tryParse('${_quote?['delivery_fee']}')?.toDouble() ?? 0;
     final total = state.cartSubtotal + (_deliveryType == 'DELIVERY' ? fee : 0);
@@ -164,7 +163,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             Text(
               'Fulfilment',
-              style: Theme.of(context).textTheme.titleLarge
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
                   ?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 10),
@@ -202,7 +203,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 24),
             Text(
               'Contact and address',
-              style: Theme.of(context).textTheme.titleLarge
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
                   ?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
@@ -217,8 +220,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               controller: _phone,
               validator: (value) =>
                   RegExp(r'^(\+977)?9[6-9]\d{8}$').hasMatch(value?.trim() ?? '')
-                  ? null
-                  : 'Enter a valid Nepal mobile number',
+                      ? null
+                      : 'Enter a valid Nepal mobile number',
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(labelText: 'Mobile number'),
@@ -359,8 +362,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
           child: ElevatedButton(
-            onPressed:
-                _busy ||
+            onPressed: _busy ||
                     (_deliveryType == 'DELIVERY' &&
                         _quote?['serviceable'] != true)
                 ? null

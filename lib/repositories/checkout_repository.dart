@@ -30,7 +30,7 @@ class CheckoutDetails {
 
 class CheckoutRepository {
   CheckoutRepository(this.api, {Random? random})
-    : _random = random ?? Random.secure();
+      : _random = random ?? Random.secure();
   final ApiClient api;
   final Random _random;
   static const _attemptKey = 'checkout_attempt_v2';
@@ -177,9 +177,10 @@ class CheckoutRepository {
   String _newKey(String customerId) =>
       'mobile-$customerId-${DateTime.now().microsecondsSinceEpoch}-${List.generate(12, (_) => _random.nextInt(16).toRadixString(16)).join()}';
   String _fingerprint(String storeId, String customerId, List<CartLine> lines) {
-    final entries =
-        lines.map((line) => '${line.product.id}:${line.quantity}').toList()
-          ..sort();
+    final entries = lines
+        .map((line) => '${line.product.id}:${line.quantity}')
+        .toList()
+      ..sort();
     return '$storeId|$customerId|${entries.join(',')}';
   }
 }
@@ -203,11 +204,11 @@ class _Attempt {
         uploadedProductIds: uploadedProductIds ?? this.uploadedProductIds,
       );
   Map<String, dynamic> toJson() => {
-    'key': key,
-    'fingerprint': fingerprint,
-    'cart_id': cartId,
-    'uploaded': uploadedProductIds.toList(),
-  };
+        'key': key,
+        'fingerprint': fingerprint,
+        'cart_id': cartId,
+        'uploaded': uploadedProductIds.toList(),
+      };
   static _Attempt? read(String? raw) {
     if (raw == null) return null;
     try {

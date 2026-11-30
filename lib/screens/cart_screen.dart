@@ -57,12 +57,15 @@ class CartScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 5),
-                const Row(
+                Row(
                   children: [
                     Expanded(
                       child: Text(
-                        'Delivery charges are confirmed at checkout',
-                        style: TextStyle(color: AppColors.muted, fontSize: 11),
+                        state.orderingEnabled
+                            ? 'Delivery charges are confirmed at checkout'
+                            : 'PASALHO is coming to Birendranagar. Prices and availability may change before opening. Online orders are not open yet.',
+                        style: const TextStyle(
+                            color: AppColors.muted, fontSize: 11),
                       ),
                     ),
                   ],
@@ -71,24 +74,28 @@ class CartScreen extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () async {
-                      if (!state.isSignedIn) {
-                        final signedIn = await Navigator.push<bool>(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const LoginScreen()),
-                        );
-                        if (signedIn != true || !context.mounted) return;
-                      }
-                      await Navigator.push<void>(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const CheckoutScreen()),
-                      );
-                    },
+                    onPressed: !state.orderingEnabled
+                        ? null
+                        : () async {
+                            if (!state.isSignedIn) {
+                              final signedIn = await Navigator.push<bool>(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const LoginScreen()),
+                              );
+                              if (signedIn != true || !context.mounted) return;
+                            }
+                            await Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const CheckoutScreen()),
+                            );
+                          },
                     iconAlignment: IconAlignment.end,
                     icon: const Icon(Icons.arrow_forward),
-                    label: const Text('Continue to checkout'),
+                    label: Text(state.orderingEnabled
+                        ? 'Continue to checkout'
+                        : 'Online orders are not open yet'),
                   ),
                 ),
               ],

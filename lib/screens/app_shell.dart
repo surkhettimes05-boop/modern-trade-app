@@ -51,18 +51,21 @@ class _AppShellState extends State<AppShell> {
       appBar: AppBar(
         title: const NovaLogo(compact: true),
         actions: const [StoreSelector(), SizedBox(width: 6)],
-        bottom: state.usingFallbackCatalog
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(30),
+        bottom: !state.orderingEnabled || state.usingFallbackCatalog
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(44),
                 child: ColoredBox(
                   color: AppColors.warm,
                   child: SizedBox(
-                    height: 30,
+                    height: 44,
                     width: double.infinity,
                     child: Center(
                       child: Text(
-                        'Offline preview · connect the StoreSync API for live stock',
-                        style: TextStyle(
+                        state.usingFallbackCatalog
+                            ? 'Published catalogue unavailable · prices and stock cannot be verified'
+                            : 'Coming to Birendranagar · prices may change · online orders are closed',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
                             fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),

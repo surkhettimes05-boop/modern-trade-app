@@ -210,7 +210,7 @@ class ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ProductImage(url: product.imageUrl),
-                  if (product.discountPercent > 0)
+                  if (state.orderingEnabled && product.discountPercent > 0)
                     Positioned(
                       left: 8,
                       top: 8,
@@ -277,7 +277,7 @@ class ProductCard extends StatelessWidget {
                     width: double.infinity,
                     height: 39,
                     child: ElevatedButton.icon(
-                      onPressed: product.isAvailable
+                      onPressed: state.orderingEnabled && product.isAvailable
                           ? () {
                               state.addToCart(product);
                               ScaffoldMessenger.of(context)
@@ -292,7 +292,11 @@ class ProductCard extends StatelessWidget {
                             }
                           : null,
                       icon: const Icon(Icons.add, size: 17),
-                      label: Text(product.isAvailable ? 'Add' : 'Unavailable'),
+                      label: Text(!product.isAvailable
+                          ? 'Unavailable'
+                          : state.orderingEnabled
+                              ? 'Add'
+                              : 'Preview only'),
                       style: ElevatedButton.styleFrom(
                         minimumSize: const Size(0, 39),
                         padding: const EdgeInsets.symmetric(horizontal: 8),

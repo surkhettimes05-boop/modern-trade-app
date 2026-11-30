@@ -81,7 +81,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       _otpSent
                           ? 'We sent a 6-digit code to ${_phone.text}.'
-                          : 'Sign in with your Nepal mobile number to checkout and view orders.',
+                          : AppScope.of(context).orderingEnabled
+                              ? 'Sign in with your Nepal mobile number to manage your account and orders.'
+                              : 'Sign in with your Nepal mobile number. Online orders are not open yet.',
                       textAlign: TextAlign.center,
                       style:
                           const TextStyle(color: AppColors.muted, height: 1.5),

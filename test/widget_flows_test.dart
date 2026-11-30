@@ -67,13 +67,27 @@ void main() {
 
   testWidgets('cart checkout requires sign in and navigates to login',
       (tester) async {
-    final state = AppState()..products = const [widgetProduct];
+    final state = AppState()
+      ..products = const [widgetProduct]
+      ..orderingEnabled = true;
     await state.addToCart(widgetProduct);
     await tester
         .pumpWidget(scoped(state, Scaffold(body: CartScreen(onShop: () {}))));
     await tester.tap(find.text('Continue to checkout'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('cart cannot enter checkout while ordering is closed',
+      (tester) async {
+    final state = AppState()..products = const [widgetProduct];
+    await state.addToCart(widgetProduct);
+    await tester
+        .pumpWidget(scoped(state, Scaffold(body: CartScreen(onShop: () {}))));
+    final button =
+        find.widgetWithText(ElevatedButton, 'Online orders are not open yet');
+    expect(button, findsOneWidget);
+    expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
   });
 
   testWidgets('pickup immediately hides delivery address and shows store',

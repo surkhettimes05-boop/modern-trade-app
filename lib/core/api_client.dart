@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -53,7 +52,6 @@ typedef SessionExpiredCallback = FutureOr<void> Function();
 
 String userMessage(Object error) {
   if (error is ApiException) return error.message;
-  if (kDebugMode) debugPrint('Unexpected error: $error');
   return 'Something went wrong. Please try again.';
 }
 
@@ -64,21 +62,35 @@ class ApiClient {
       SecureSessionStore? sessionStore,
       this.onSessionExpired})
       : _client = client ?? http.Client(),
-        _store = sessionStore ?? const FlutterSecureSessionStore();
+        _store = sessionStore ?? const FlutterSecureSessionStore() {
+    if (kReleaseMode && !kIsWeb && Uri.tryParse(baseUrl)?.scheme != 'https') {
+      throw StateError('Production API_BASE_URL must use HTTPS.');
+    }
+  }
 
   final String baseUrl;
   final http.Client _client;
   final SecureSessionStore _store;
   SessionExpiredCallback? onSessionExpired;
   String? _sessionToken;
-  String? _csrfToken;
   bool _handlingUnauthorized = false;
 
   bool get hasSession => _sessionToken?.isNotEmpty == true;
 
   Future<void> restoreSession() async {
-    _sessionToken = await _store.read('customer_session');
-    _csrfToken = await _store.read('customer_csrf');
+    if (kIsWeb) return;
+    _sessionToken = await _store.read('customer_app_session');
+    await _store.delete('customer_session');
+    await _store.delete('customer_csrf');
+  }
+
+  Future<void> saveAppSession(String token) async {
+    if (kIsWeb || token.isEmpty) {
+      throw const ApiException(
+          'This sign-in method is unavailable in the browser.');
+    }
+    _sessionToken = token;
+    await _store.write('customer_app_session', token);
   }
 
   Uri _uri(String path, [Map<String, String>? query]) {
@@ -88,17 +100,14 @@ class ApiClient {
     return Uri.parse('$root$path').replace(queryParameters: query);
   }
 
-  Map<String, String> _headers({bool mutation = false}) {
+  Map<String, String> _headers() {
     final headers = <String, String>{
       'accept': 'application/json',
       'content-type': 'application/json'
     };
-    if (_sessionToken != null) {
-      final cookies = <String>['customer_session=$_sessionToken'];
-      if (_csrfToken != null) cookies.add('customer_csrf=$_csrfToken');
-      headers['cookie'] = cookies.join('; ');
+    if (!kIsWeb && _sessionToken != null) {
+      headers['authorization'] = 'Bearer $_sessionToken';
     }
-    if (mutation && _csrfToken != null) headers['x-csrf-token'] = _csrfToken!;
     return headers;
   }
 
@@ -107,23 +116,20 @@ class ApiClient {
       const Duration(seconds: 15));
   Future<dynamic> post(String path, {Object? body}) => _send(
       () => _client.post(_uri(path),
-          headers: _headers(mutation: true),
-          body: jsonEncode(body ?? const {})),
+          headers: _headers(), body: jsonEncode(body ?? const {})),
       const Duration(seconds: 20));
   Future<dynamic> put(String path, {Object? body}) => _send(
       () => _client.put(_uri(path),
-          headers: _headers(mutation: true),
-          body: jsonEncode(body ?? const {})),
+          headers: _headers(), body: jsonEncode(body ?? const {})),
       const Duration(seconds: 20));
   Future<dynamic> delete(String path) => _send(
-      () => _client.delete(_uri(path), headers: _headers(mutation: true)),
+      () => _client.delete(_uri(path), headers: _headers()),
       const Duration(seconds: 15));
 
   Future<dynamic> _send(
       Future<http.Response> Function() request, Duration timeout) async {
     try {
       final response = await request().timeout(timeout);
-      await _captureCookies(response);
       if (response.statusCode == 401) await _handleUnauthorized();
       return _decode(response);
     } on ApiException {
@@ -131,29 +137,9 @@ class ApiClient {
     } on TimeoutException catch (error) {
       throw ApiException('The request timed out. Please try again.',
           kind: ApiErrorKind.timeout, diagnostic: '$error');
-    } on SocketException catch (error) {
-      throw ApiException('You appear to be offline. Check your connection.',
-          kind: ApiErrorKind.network, diagnostic: '$error');
     } on http.ClientException catch (error) {
       throw ApiException('Could not connect to PASALHO. Please try again.',
           kind: ApiErrorKind.network, diagnostic: '$error');
-    }
-  }
-
-  Future<void> _captureCookies(http.Response response) async {
-    final setCookie = response.headers['set-cookie'];
-    if (setCookie == null) return;
-    final session =
-        RegExp(r'customer_session=([^;,]+)').firstMatch(setCookie)?.group(1);
-    final csrf =
-        RegExp(r'customer_csrf=([^;,]+)').firstMatch(setCookie)?.group(1);
-    if (session != null && session.isNotEmpty) {
-      _sessionToken = session;
-      await _store.write('customer_session', session);
-    }
-    if (csrf != null && csrf.isNotEmpty) {
-      _csrfToken = csrf;
-      await _store.write('customer_csrf', csrf);
     }
   }
 
@@ -201,9 +187,6 @@ class ApiClient {
           'PASALHO is temporarily unavailable. Please try again shortly.',
         _ => 'We could not complete that request. Please try again.',
       };
-      if (kDebugMode && diagnostic != null) {
-        debugPrint('API ${response.statusCode}: $diagnostic');
-      }
       throw ApiException(message,
           statusCode: response.statusCode, kind: kind, diagnostic: diagnostic);
     }
@@ -212,7 +195,8 @@ class ApiClient {
 
   Future<void> clearSession() async {
     _sessionToken = null;
-    _csrfToken = null;
+    if (kIsWeb) return;
+    await _store.delete('customer_app_session');
     await _store.delete('customer_session');
     await _store.delete('customer_csrf');
   }

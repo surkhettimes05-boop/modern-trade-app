@@ -55,16 +55,18 @@ class _ProductScreenState extends State<ProductScreen> {
                       ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Icon(Icons.star, color: Color(0xFF8F5B00), size: 18),
-                    Text(' ${product.rating.toStringAsFixed(1)}'),
-                    Text(
-                      '  (${product.reviewCount} reviews)',
-                      style: const TextStyle(color: AppColors.muted),
-                    ),
-                  ],
-                ),
+                if (product.reviewCount > 0)
+                  Row(
+                    children: [
+                      const Icon(Icons.star,
+                          color: Color(0xFF8F5B00), size: 18),
+                      Text(' ${product.rating.toStringAsFixed(1)}'),
+                      Text(
+                        '  (${product.reviewCount} reviews)',
+                        style: const TextStyle(color: AppColors.muted),
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: 18),
                 Row(
                   children: [
@@ -76,7 +78,8 @@ class _ProductScreenState extends State<ProductScreen> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    if (product.originalPrice != null) ...[
+                    if (state.orderingEnabled &&
+                        product.originalPrice != null) ...[
                       const SizedBox(width: 10),
                       Text(
                         formatNpr(product.originalPrice!),
@@ -88,11 +91,15 @@ class _ProductScreenState extends State<ProductScreen> {
                     ],
                   ],
                 ),
+                if (!state.orderingEnabled)
+                  const Text('Listed price may change before opening.'),
                 const SizedBox(height: 12),
                 Text(
-                  product.isAvailable ? '● In stock' : 'Out of stock',
+                  state.orderingEnabled
+                      ? (product.isAvailable ? '● In stock' : 'Out of stock')
+                      : 'Availability will be confirmed when ordering opens',
                   style: TextStyle(
-                    color: product.isAvailable
+                    color: state.orderingEnabled && product.isAvailable
                         ? AppColors.brand
                         : AppColors.danger,
                     fontWeight: FontWeight.w700,
@@ -109,7 +116,7 @@ class _ProductScreenState extends State<ProductScreen> {
                 const SizedBox(height: 8),
                 Text(
                   product.description.isEmpty
-                      ? 'A quality everyday product selected for NOVA MART customers.'
+                      ? 'Product information is being prepared for PASALHO customers.'
                       : product.description,
                   style: const TextStyle(color: AppColors.muted, height: 1.6),
                 ),
@@ -158,7 +165,7 @@ class _ProductScreenState extends State<ProductScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: product.isAvailable
+                  onPressed: state.orderingEnabled && product.isAvailable
                       ? () async {
                           await state.addToCart(product, quantity: _quantity);
                           if (context.mounted) {
@@ -171,7 +178,9 @@ class _ProductScreenState extends State<ProductScreen> {
                         }
                       : null,
                   icon: const Icon(Icons.shopping_cart_outlined),
-                  label: const Text('Add to cart'),
+                  label: Text(state.orderingEnabled
+                      ? 'Add to cart'
+                      : 'Ordering is not open yet'),
                 ),
               ),
             ],
