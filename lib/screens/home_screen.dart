@@ -32,7 +32,7 @@ class HomeScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 30, 16, 14),
               child: SectionHeading(
-                eyebrow: 'StoreSync opening range',
+                eyebrow: 'PASALHO opening range',
                 title: 'Shop by category',
                 action: TextButton(
                     onPressed: () => onShop(null),
@@ -210,7 +210,7 @@ class _Hero extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
-                        'THIS WEEK AT NOVA MART',
+                        'COMING SOON TO BIRENDRANAGAR',
                         style: TextStyle(
                           fontSize: 10,
                           letterSpacing: 1,
@@ -239,7 +239,7 @@ class _Hero extends StatelessWidget {
                       onPressed: onShop,
                       iconAlignment: IconAlignment.end,
                       icon: const Icon(Icons.arrow_forward),
-                      label: const Text("Shop today's deals"),
+                      label: const Text("Explore products"),
                     ),
                   ],
                 ),
