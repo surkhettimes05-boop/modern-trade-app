@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import 'web_session.dart' as web_session;
+
 enum ApiErrorKind {
   authentication,
   forbidden,
@@ -61,7 +63,7 @@ class ApiClient {
       http.Client? client,
       SecureSessionStore? sessionStore,
       this.onSessionExpired})
-      : _client = client ?? http.Client(),
+      : _client = client ?? web_session.platformHttpClient(),
         _store = sessionStore ?? const FlutterSecureSessionStore() {
     if (kReleaseMode && !kIsWeb && Uri.tryParse(baseUrl)?.scheme != 'https') {
       throw StateError('Production API_BASE_URL must use HTTPS.');
@@ -75,7 +77,7 @@ class ApiClient {
   String? _sessionToken;
   bool _handlingUnauthorized = false;
 
-  bool get hasSession => _sessionToken?.isNotEmpty == true;
+  bool get hasSession => kIsWeb ? web_session.browserCsrfToken() != null : _sessionToken?.isNotEmpty == true;
 
   Future<void> restoreSession() async {
     if (kIsWeb) return;
@@ -100,11 +102,15 @@ class ApiClient {
     return Uri.parse('$root$path').replace(queryParameters: query);
   }
 
-  Map<String, String> _headers() {
+  Map<String, String> _headers({bool mutation = false}) {
     final headers = <String, String>{
       'accept': 'application/json',
       'content-type': 'application/json'
     };
+    if (kIsWeb && mutation) {
+      final csrf = web_session.browserCsrfToken();
+      if (csrf != null) headers['x-csrf-token'] = csrf;
+    }
     if (!kIsWeb && _sessionToken != null) {
       headers['authorization'] = 'Bearer $_sessionToken';
     }
@@ -112,11 +118,11 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path, {Map<String, String>? query}) => _send(
-      () => _client.get(_uri(path, query), headers: _headers()),
+      () => _client.get(_uri(path, query), headers: _headers(mutation: true)),
       const Duration(seconds: 15));
   Future<dynamic> post(String path, {Object? body}) => _send(
       () => _client.post(_uri(path),
-          headers: _headers(), body: jsonEncode(body ?? const {})),
+          headers: _headers(mutation: true), body: jsonEncode(body ?? const {})),
       const Duration(seconds: 20));
   Future<dynamic> put(String path, {Object? body}) => _send(
       () => _client.put(_uri(path),
