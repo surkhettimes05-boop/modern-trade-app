@@ -14,9 +14,10 @@ its order switch is closed. Keep both switches closed until the release gates in
 - PASALHO home, published categories, live catalog, search, filters and sorting
 - Product details, store selection and persistent local cart
 - Native Nepal mobile OTP authentication with an app session token in secure storage
-- Delivery or pickup and cash-on-delivery checkout
-- Server-side cart creation and an idempotency key; the current checkout contract
-  is incompatible with the backend's signed quote and saved address requirements
+- Delivery or pickup and cash-on-delivery checkout screens remain disabled. The
+  current checkout request is incompatible with the backend's signed quote and
+  saved address requirements; server-side cart creation and an idempotency key
+  alone do not make ordering safe to enable.
 - Customer order history, saved addresses and loyalty summary/history
 - Help/FAQ, privacy and terms screens
 - Responsive phone/tablet product grids; failed catalog requests show an error
@@ -34,8 +35,10 @@ https://storesync-backend-dg8z.onrender.com
 
 Flutter Web always calls its own origin at `/api/...`; `vercel.json` proxies that
 path to the existing Render backend. This avoids the live CORS mismatch for public
-browsing. Test the proxy on a Vercel preview before relying on it. Native builds
-can override their API URL at run or build time:
+browsing. The proxy was verified on a protected Vercel preview for commit
+`5a90efc`. Native builds can override their API URL at run or build time:
+
+Vercel, GitHub Actions and Codemagic pin Flutter `3.47.7` for repeatable builds.
 
 ```powershell
 flutter run --dart-define=API_BASE_URL=http://192.168.1.20:3001
