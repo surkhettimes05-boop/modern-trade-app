@@ -22,7 +22,12 @@ const product = Product(
 );
 const store = StoreLocation(id: 's1', name: 'NOVA MART');
 const customer = Customer(id: 'c1');
-const quoteResponse = {'quote': {'signedQuoteToken': 'signed-quote-token-for-contract-tests'}};
+Map<String, dynamic> quoteResponse() => {
+  'quote': {
+    'signedQuoteToken': 'signed-quote-token-for-contract-tests',
+    'expiresAt': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String(),
+  },
+};
 const details = CheckoutDetails(
   deliveryType: 'DELIVERY',
   name: 'Asha',
@@ -55,12 +60,15 @@ void main() {
         if (request.url.path == '/api/addresses') {
           return jsonResponse({'id': 'saved-address'});
         }
+        if (request.url.path == '/api/checkout/serviceability') {
+          return jsonResponse({'serviceable': true, 'fulfillment_store_id': store.id});
+        }
         if (request.url.path == '/api/customer-pricing/app/quotes') {
-          return jsonResponse(quoteResponse);
+          return jsonResponse(quoteResponse());
         }
         if (request.url.path == '/api/app/checkout/cod') {
           final body = jsonDecode(request.body) as Map;
-          expect(body['signed_quote_token'], quoteResponse['quote']!['signedQuoteToken']);
+          expect(body['signed_quote_token'], 'signed-quote-token-for-contract-tests');
           expect(body['address_id'], 'saved-address');
           expect(body['shipping_municipality_id'], 1);
           expect(body['shipping_ward_id'], 2);
@@ -84,6 +92,7 @@ void main() {
       '/api/shopping-cart',
       '/api/shopping-cart/cart-1/items',
       '/api/addresses',
+      '/api/checkout/serviceability',
       '/api/customer-pricing/app/quotes',
       '/api/app/checkout/cod',
     ]);
@@ -106,7 +115,9 @@ void main() {
             return jsonResponse({'id': 'cart-1'});
           }
           if (request.url.path == '/api/addresses') return jsonResponse({'id': 'saved-address'});
-          if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse);
+          if (request.url.path == '/api/checkout/serviceability') return jsonResponse({'serviceable': true, 'fulfillment_store_id': store.id});
+          if (request.url.path.startsWith('/api/checkout/order-attempt/')) return jsonResponse({'status': 'NOT_FOUND'});
+          if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse());
           if (request.url.path == '/api/app/checkout/cod') {
             keys.add(
               (jsonDecode(request.body) as Map)['idempotency_key'].toString(),
@@ -142,6 +153,78 @@ void main() {
     },
   );
 
+  test('recovered prior order is not submitted twice', () async {
+    final paths = <String>[];
+    var first = true;
+    final repo = CheckoutRepository(testApi((request) async {
+      paths.add(request.url.path);
+      if (request.url.path == '/api/shopping-cart') {
+        return jsonResponse({'id': 'cart-1'});
+      }
+      if (request.url.path == '/api/addresses') {
+        return jsonResponse({'id': 'saved-address'});
+      }
+      if (request.url.path == '/api/checkout/serviceability') {
+        return jsonResponse({'serviceable': true, 'fulfillment_store_id': store.id});
+      }
+      if (request.url.path == '/api/customer-pricing/app/quotes') {
+        return jsonResponse(quoteResponse());
+      }
+      if (request.url.path.startsWith('/api/checkout/order-attempt/')) {
+        return jsonResponse({
+          'status': 'RECEIVED',
+          'order': {'id': 'recovered-order', 'total_amount': 799},
+        });
+      }
+      if (request.url.path == '/api/app/checkout/cod' && first) {
+        first = false;
+        throw TimeoutException('response lost');
+      }
+      return jsonResponse({});
+    }));
+    Future<CustomerOrder> checkout() => repo.checkout(
+      store: store,
+      customer: customer,
+      lines: const [CartLine(product: product, quantity: 1)],
+      details: details,
+    );
+    await expectLater(checkout(), throwsA(isA<ApiException>()));
+    final order = await checkout();
+    expect(order.id, 'recovered-order');
+    expect(paths.where((p) => p == '/api/app/checkout/cod'), hasLength(1));
+  });
+
+  test('delivery store mismatch prevents price quote and checkout', () async {
+    final paths = <String>[];
+    final repo = CheckoutRepository(testApi((request) async {
+      paths.add(request.url.path);
+      if (request.url.path == '/api/shopping-cart') {
+        return jsonResponse({'id': 'cart-1'});
+      }
+      if (request.url.path == '/api/addresses') {
+        return jsonResponse({'id': 'saved-address'});
+      }
+      if (request.url.path == '/api/checkout/serviceability') {
+        return jsonResponse({
+          'serviceable': true,
+          'fulfillment_store_id': 'different-store',
+        });
+      }
+      return jsonResponse({});
+    }));
+    await expectLater(
+      repo.checkout(
+        store: store,
+        customer: customer,
+        lines: const [CartLine(product: product, quantity: 1)],
+        details: details,
+      ),
+      throwsA(isA<ApiException>()),
+    );
+    expect(paths, isNot(contains('/api/app/checkout/cod')));
+    expect(paths, isNot(contains('/api/customer-pricing/app/quotes')));
+  });
+
   test('item upload failure preserves attempt for recovery', () async {
     final repo = CheckoutRepository(
       testApi((request) async {
@@ -174,7 +257,7 @@ void main() {
           return jsonResponse({'id': 'cart-1'});
         }
         if (request.url.path.endsWith('/items')) return jsonResponse({});
-        if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse);
+        if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse());
         body = jsonDecode(request.body) as Map<String, dynamic>;
         return jsonResponse({'id': 'order'});
       }),
@@ -190,7 +273,7 @@ void main() {
       ),
     );
     expect(body['delivery_type'], 'PICKUP');
-    expect(body['signed_quote_token'], quoteResponse['quote']!['signedQuoteToken']);
+    expect(body['signed_quote_token'], 'signed-quote-token-for-contract-tests');
     expect(body.containsKey('shipping_address'), isFalse);
     expect(body.containsKey('shipping_city'), isFalse);
   });
