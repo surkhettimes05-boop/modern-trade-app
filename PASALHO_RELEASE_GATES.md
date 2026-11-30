@@ -1,5 +1,19 @@
 # PASALHO release acceptance gates
 
+## Engineering continuation — 2026-11-30 (unverified)
+
+New work on draft PR #13 (do not promote or activate ordering):
+- Checkout now requests an APP signed pricing quote and rejects expired quotes.
+- Delivery saves a customer-owned address and checks the backend's fulfillment-store assignment, rejecting mismatches.
+- On uncertain checkout responses, the client checks the customer-scoped order-attempt endpoint before resubmitting an idempotent request.
+- Added regression cases for existing-order recovery, expired quote and store mismatch.
+- Added browser credentialed same-origin requests and a double-submit CSRF header, guarded by `WEB_AUTH_CERTIFIED=false` by default. The browser session path remains disabled until actual browser and backend security tests pass.
+
+**Evidence limitations:** The newest GitHub CI runs are still pending/in progress at the time of this update. No real Nepal OTP was sent, no COD order was created, and no public deployment was changed. Checkout is still disabled by the backend and `APP_CHECKOUT_CERTIFIED` default. Never turn on either certification flag based only on a compiling build.
+
+**Open critical verifications:** Validate quote renewal on 409/expired-token and exact authoritative amount, lost-response double-submit behavior in a production-equivalent DB, signed quote/customer/store binding, native app token expiration, web cookie forwarding through Vercel, CSRF rejection and customer isolation. Confirm store data with the founder; no test SKU may remain published.
+
+
 Status: **NOT APPROVED FOR CUSTOMER ORDERS**. A successful web build alone is not a verified checkout.
 
 ## Audit update — 2026-11-30
