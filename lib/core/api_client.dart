@@ -118,7 +118,7 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path, {Map<String, String>? query}) => _send(
-      () => _client.get(_uri(path, query), headers: _headers(mutation: true)),
+      () => _client.get(_uri(path, query), headers: _headers()),
       const Duration(seconds: 15));
   Future<dynamic> post(String path, {Object? body}) => _send(
       () => _client.post(_uri(path),
@@ -126,10 +126,10 @@ class ApiClient {
       const Duration(seconds: 20));
   Future<dynamic> put(String path, {Object? body}) => _send(
       () => _client.put(_uri(path),
-          headers: _headers(), body: jsonEncode(body ?? const {})),
+          headers: _headers(mutation: true), body: jsonEncode(body ?? const {})),
       const Duration(seconds: 20));
   Future<dynamic> delete(String path) => _send(
-      () => _client.delete(_uri(path), headers: _headers()),
+      () => _client.delete(_uri(path), headers: _headers(mutation: true)),
       const Duration(seconds: 15));
 
   Future<dynamic> _send(
