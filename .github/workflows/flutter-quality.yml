@@ -30,5 +30,7 @@ jobs:
         run: flutter analyze
       - name: Tests
         run: flutter test
+      - name: Compile web preview
+        run: flutter build web --release --dart-define=API_BASE_URL=https://example.invalid
       - name: Compile test APK
         run: flutter build apk --debug --dart-define=API_BASE_URL=https://example.invalid
