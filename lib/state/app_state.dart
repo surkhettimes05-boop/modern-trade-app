@@ -10,6 +10,8 @@ import '../repositories/checkout_repository.dart';
 import '../repositories/customer_repository.dart';
 
 class AppState extends ChangeNotifier {
+  static const webAuthCertified =
+      bool.fromEnvironment('WEB_AUTH_CERTIFIED', defaultValue: false);
   AppState(
       {ApiClient? api,
       this.checkoutCertified =
@@ -80,7 +82,7 @@ class AppState extends ChangeNotifier {
       selectedStore =
           stores.where((store) => store.id == savedStore).firstOrNull ??
               stores.firstOrNull;
-      if (api.hasSession) await validateSession();
+      if (api.hasSession && (!kIsWeb || webAuthCertified)) await validateSession();
     } catch (exception) {
       error = userMessage(exception);
     } finally {
@@ -158,7 +160,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> requestOtp(String phone) {
-    if (kIsWeb) {
+    if (kIsWeb && !webAuthCertified) {
       throw const ApiException(
         'Browser sign-in is not open yet. Join the free founding membership instead.',
       );
@@ -167,7 +169,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> verifyOtp(String phone, String code) async {
-    if (kIsWeb) {
+    if (kIsWeb && !webAuthCertified) {
       throw const ApiException('Browser sign-in is not open yet.');
     }
     customer = await authRepository.verifyOtp(phone, code);
