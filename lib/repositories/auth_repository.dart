@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../core/api_client.dart';
 import '../models/models.dart';
 
@@ -16,17 +18,18 @@ class AuthRepository {
       'phone': phone,
       'otp_code': code,
       'purpose': 'LOGIN',
-      'client': 'APP'
+      'client': kIsWeb ? 'WEB' : 'APP'
     });
-    if (response is! Map ||
-        response['customer'] is! Map ||
-        response['session_token'] is! String ||
-        (response['session_token'] as String).isEmpty) {
+    if (response is! Map || response['customer'] is! Map ||
+        (!kIsWeb && (response['session_token'] is! String ||
+            (response['session_token'] as String).isEmpty))) {
       throw const ApiException(
           'We could not sign you in. Please request a new code.',
           kind: ApiErrorKind.invalidResponse);
     }
-    await api.saveAppSession(response['session_token'] as String);
+    if (!kIsWeb) {
+      await api.saveAppSession(response['session_token'] as String);
+    }
     return Customer.fromJson(
         Map<String, dynamic>.from(response['customer'] as Map));
   }
