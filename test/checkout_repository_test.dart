@@ -249,6 +249,39 @@ void main() {
     );
   });
 
+  test('expired signed quote fails closed before order submission', () async {
+    final paths = <String>[];
+    final repo = CheckoutRepository(testApi((request) async {
+      paths.add(request.url.path);
+      if (request.url.path == '/api/shopping-cart') {
+        return jsonResponse({'id': 'cart-1'});
+      }
+      if (request.url.path == '/api/customer-pricing/app/quotes') {
+        return jsonResponse({
+          'quote': {
+            'signedQuoteToken': 'signed-quote-token-for-contract-tests',
+            'expiresAt': '2020-01-01T00:00:00.000Z',
+          },
+        });
+      }
+      return jsonResponse({});
+    }));
+    await expectLater(
+      repo.checkout(
+        store: store,
+        customer: customer,
+        lines: const [CartLine(product: product, quantity: 1)],
+        details: const CheckoutDetails(
+          deliveryType: 'PICKUP',
+          name: 'Asha',
+          phone: '9812345678',
+        ),
+      ),
+      throwsA(isA<ApiException>()),
+    );
+    expect(paths, isNot(contains('/api/app/checkout/cod')));
+  });
+
   test('pickup omits delivery-only fields', () async {
     late Map<String, dynamic> body;
     final repo = CheckoutRepository(
