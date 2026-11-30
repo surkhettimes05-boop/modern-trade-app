@@ -22,7 +22,7 @@ class NovaLogo extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: Text(
-              'N',
+              'P',
               style: TextStyle(
                 color: AppColors.lime,
                 fontSize: compact ? 18 : 21,
@@ -36,7 +36,7 @@ class NovaLogo extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'NOVA',
+                'PASAL',
                 style: TextStyle(
                   height: .9,
                   letterSpacing: -.5,
@@ -44,7 +44,7 @@ class NovaLogo extends StatelessWidget {
                 ),
               ),
               Text(
-                'MART',
+                'HO',
                 style: TextStyle(
                   height: .9,
                   letterSpacing: -.5,
