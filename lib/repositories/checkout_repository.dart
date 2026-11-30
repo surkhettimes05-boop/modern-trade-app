@@ -69,6 +69,32 @@ class CheckoutRepository {
     }
     var activeAttempt = attempt;
 
+    // Resolve an uncertain previous submission before issuing any further
+    // requests. The backend only returns orders owned by this customer.
+    if (activeAttempt.submitted) {
+      final previous = await api.get(
+        '/api/checkout/order-attempt/${Uri.encodeComponent(activeAttempt.key)}',
+      );
+      if (previous is! Map) {
+        throw const ApiException('Could not verify the previous order attempt.',
+            kind: ApiErrorKind.invalidResponse);
+      }
+      if (previous['status'] == 'RECEIVED' && previous['order'] is Map) {
+        final order = CustomerOrder.fromJson(
+            Map<String, dynamic>.from(previous['order'] as Map));
+        if (order.id.isEmpty) {
+          throw const ApiException('Order verification was incomplete.',
+              kind: ApiErrorKind.invalidResponse);
+        }
+        await prefs.remove(_attemptKey);
+        return order;
+      }
+      if (previous['status'] != 'NOT_FOUND') {
+        throw const ApiException('Could not resolve the previous checkout attempt.',
+            kind: ApiErrorKind.invalidResponse);
+      }
+    }
+
     if (activeAttempt.cartId == null) {
       final response = await api.post(
         '/api/shopping-cart',
@@ -123,8 +149,30 @@ class CheckoutRepository {
       activeAttempt = activeAttempt.copyWith(addressId: addressId);
       await _save(prefs, activeAttempt);
     }
+    if (delivery) {
+      // Delivery assignment can select a different store than the cart store.
+      // Until the client supports atomically rebuilding the cart for that
+      // location, fail closed instead of sending a mismatched signed quote.
+      final service = await api.post('/api/checkout/serviceability', body: {
+        'address_id': activeAttempt.addressId,
+        'order_value': lines.fold<double>(
+            0, (sum, line) => sum + line.product.price * line.quantity),
+      });
+      if (service is! Map ||
+          service['serviceable'] != true ||
+          service['fulfillment_store_id']?.toString() != store.id) {
+        throw const ApiException(
+          'This delivery address is not served by the selected store. Choose the assigned store or use pickup.',
+        );
+      }
+    }
 
-    if (activeAttempt.signedQuoteToken == null) {
+    // Signed pricing quotes expire after five minutes. Obtain a fresh token
+    // before submission if there is insufficient time left to checkout.
+    final expiry = DateTime.tryParse(activeAttempt.quoteExpiresAt ?? '');
+    if (activeAttempt.signedQuoteToken == null ||
+        expiry == null ||
+        !expiry.isAfter(DateTime.now().toUtc().add(const Duration(seconds: 30)))) {
       final quoteItems = lines.map((line) {
         final sku = line.product.sku?.trim();
         if (sku == null || sku.isEmpty) {
@@ -142,10 +190,21 @@ class CheckoutRepository {
         throw const ApiException('Could not verify current prices.',
             kind: ApiErrorKind.invalidResponse);
       }
-      activeAttempt = activeAttempt.copyWith(signedQuoteToken: token);
+      final expiresAt = quote['expiresAt']?.toString();
+      if (expiresAt == null ||
+          DateTime.tryParse(expiresAt)?.isAfter(
+                  DateTime.now().toUtc().add(const Duration(seconds: 30))) !=
+              true) {
+        throw const ApiException('Price quote has expired. Please retry.');
+      }
+      activeAttempt = activeAttempt.copyWith(
+          signedQuoteToken: token, quoteExpiresAt: expiresAt);
       await _save(prefs, activeAttempt);
     }
 
+    // Persist the intent before any uncertain network submission.
+    activeAttempt = activeAttempt.copyWith(submitted: true);
+    await _save(prefs, activeAttempt);
     final result = await api.post(
       '/api/app/checkout/cod',
       body: {
@@ -235,6 +294,8 @@ class _Attempt {
     this.cartId,
     this.addressId,
     this.signedQuoteToken,
+    this.quoteExpiresAt,
+    this.submitted = false,
     this.uploadedProductIds = const {},
   });
   final String key;
@@ -242,14 +303,18 @@ class _Attempt {
   final String? cartId;
   final String? addressId;
   final String? signedQuoteToken;
+  final String? quoteExpiresAt;
+  final bool submitted;
   final Set<String> uploadedProductIds;
-  _Attempt copyWith({String? cartId, String? addressId, String? signedQuoteToken, Set<String>? uploadedProductIds}) =>
+  _Attempt copyWith({String? cartId, String? addressId, String? signedQuoteToken, String? quoteExpiresAt, bool? submitted, Set<String>? uploadedProductIds}) =>
       _Attempt(
         key: key,
         fingerprint: fingerprint,
         cartId: cartId ?? this.cartId,
         addressId: addressId ?? this.addressId,
         signedQuoteToken: signedQuoteToken ?? this.signedQuoteToken,
+        quoteExpiresAt: quoteExpiresAt ?? this.quoteExpiresAt,
+        submitted: submitted ?? this.submitted,
         uploadedProductIds: uploadedProductIds ?? this.uploadedProductIds,
       );
   Map<String, dynamic> toJson() => {
@@ -258,6 +323,8 @@ class _Attempt {
         'cart_id': cartId,
         'address_id': addressId,
         'signed_quote_token': signedQuoteToken,
+        'quote_expires_at': quoteExpiresAt,
+        'submitted': submitted,
         'uploaded': uploadedProductIds.toList(),
       };
   static _Attempt? read(String? raw) {
@@ -273,6 +340,8 @@ class _Attempt {
         cartId: map['cart_id']?.toString(),
         addressId: map['address_id']?.toString(),
         signedQuoteToken: map['signed_quote_token']?.toString(),
+        quoteExpiresAt: map['quote_expires_at']?.toString(),
+        submitted: map['submitted'] == true,
         uploadedProductIds:
             (map['uploaded'] is List ? map['uploaded'] as List : const [])
                 .map((e) => e.toString())
