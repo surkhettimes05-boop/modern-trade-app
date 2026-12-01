@@ -23,11 +23,14 @@ const product = Product(
 const store = StoreLocation(id: 's1', name: 'NOVA MART');
 const customer = Customer(id: 'c1');
 Map<String, dynamic> quoteResponse() => {
-  'quote': {
-    'signedQuoteToken': 'signed-quote-token-for-contract-tests',
-    'expiresAt': DateTime.now().toUtc().add(const Duration(minutes: 5)).toIso8601String(),
-  },
-};
+      'quote': {
+        'signedQuoteToken': 'signed-quote-token-for-contract-tests',
+        'expiresAt': DateTime.now()
+            .toUtc()
+            .add(const Duration(minutes: 5))
+            .toIso8601String(),
+      },
+    };
 const details = CheckoutDetails(
   deliveryType: 'DELIVERY',
   name: 'Asha',
@@ -61,14 +64,16 @@ void main() {
           return jsonResponse({'id': 'saved-address'});
         }
         if (request.url.path == '/api/checkout/serviceability') {
-          return jsonResponse({'serviceable': true, 'fulfillment_store_id': store.id});
+          return jsonResponse(
+              {'serviceable': true, 'fulfillment_store_id': store.id});
         }
         if (request.url.path == '/api/customer-pricing/app/quotes') {
           return jsonResponse(quoteResponse());
         }
         if (request.url.path == '/api/app/checkout/cod') {
           final body = jsonDecode(request.body) as Map;
-          expect(body['signed_quote_token'], 'signed-quote-token-for-contract-tests');
+          expect(body['signed_quote_token'],
+              'signed-quote-token-for-contract-tests');
           expect(body['address_id'], 'saved-address');
           expect(body['shipping_municipality_id'], 1);
           expect(body['shipping_ward_id'], 2);
@@ -114,10 +119,15 @@ void main() {
           if (request.url.path == '/api/shopping-cart') {
             return jsonResponse({'id': 'cart-1'});
           }
-          if (request.url.path == '/api/addresses') return jsonResponse({'id': 'saved-address'});
-          if (request.url.path == '/api/checkout/serviceability') return jsonResponse({'serviceable': true, 'fulfillment_store_id': store.id});
-          if (request.url.path.startsWith('/api/checkout/order-attempt/')) return jsonResponse({'status': 'NOT_FOUND'});
-          if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse());
+          if (request.url.path == '/api/addresses')
+            return jsonResponse({'id': 'saved-address'});
+          if (request.url.path == '/api/checkout/serviceability')
+            return jsonResponse(
+                {'serviceable': true, 'fulfillment_store_id': store.id});
+          if (request.url.path.startsWith('/api/checkout/order-attempt/'))
+            return jsonResponse({'status': 'NOT_FOUND'});
+          if (request.url.path == '/api/customer-pricing/app/quotes')
+            return jsonResponse(quoteResponse());
           if (request.url.path == '/api/app/checkout/cod') {
             keys.add(
               (jsonDecode(request.body) as Map)['idempotency_key'].toString(),
@@ -165,7 +175,8 @@ void main() {
         return jsonResponse({'id': 'saved-address'});
       }
       if (request.url.path == '/api/checkout/serviceability') {
-        return jsonResponse({'serviceable': true, 'fulfillment_store_id': store.id});
+        return jsonResponse(
+            {'serviceable': true, 'fulfillment_store_id': store.id});
       }
       if (request.url.path == '/api/customer-pricing/app/quotes') {
         return jsonResponse(quoteResponse());
@@ -183,11 +194,11 @@ void main() {
       return jsonResponse({});
     }));
     Future<CustomerOrder> checkout() => repo.checkout(
-      store: store,
-      customer: customer,
-      lines: const [CartLine(product: product, quantity: 1)],
-      details: details,
-    );
+          store: store,
+          customer: customer,
+          lines: const [CartLine(product: product, quantity: 1)],
+          details: details,
+        );
     await expectLater(checkout(), throwsA(isA<ApiException>()));
     final order = await checkout();
     expect(order.id, 'recovered-order');
@@ -290,7 +301,8 @@ void main() {
           return jsonResponse({'id': 'cart-1'});
         }
         if (request.url.path.endsWith('/items')) return jsonResponse({});
-        if (request.url.path == '/api/customer-pricing/app/quotes') return jsonResponse(quoteResponse());
+        if (request.url.path == '/api/customer-pricing/app/quotes')
+          return jsonResponse(quoteResponse());
         body = jsonDecode(request.body) as Map<String, dynamic>;
         return jsonResponse({'id': 'order'});
       }),
