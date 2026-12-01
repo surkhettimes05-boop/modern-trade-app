@@ -8,6 +8,7 @@ import 'test_helpers.dart';
 
 const stateProduct = Product(
   id: 'p',
+  sku: 'RICE-001',
   name: 'Rice',
   brand: 'NOVA',
   category: 'Food',
@@ -80,6 +81,17 @@ void main() {
           return jsonResponse({'enabled': true});
         }
         if (request.url.path.endsWith('/items')) return jsonResponse({});
+        if (request.url.path == '/api/customer-pricing/app/quotes') {
+          return jsonResponse({
+            'quote': {
+              'signedQuoteToken': 'signed-quote-token-for-contract-tests',
+              'expiresAt': DateTime.now()
+                  .toUtc()
+                  .add(const Duration(minutes: 5))
+                  .toIso8601String(),
+            },
+          });
+        }
         return jsonResponse({'id': 'order'});
       }),
       checkoutCertified: true,
