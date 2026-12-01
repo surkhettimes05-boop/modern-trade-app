@@ -77,7 +77,9 @@ class ApiClient {
   String? _sessionToken;
   bool _handlingUnauthorized = false;
 
-  bool get hasSession => kIsWeb ? web_session.browserCsrfToken() != null : _sessionToken?.isNotEmpty == true;
+  bool get hasSession => kIsWeb
+      ? web_session.browserCsrfToken() != null
+      : _sessionToken?.isNotEmpty == true;
 
   Future<void> restoreSession() async {
     if (kIsWeb) return;
@@ -122,11 +124,13 @@ class ApiClient {
       const Duration(seconds: 15));
   Future<dynamic> post(String path, {Object? body}) => _send(
       () => _client.post(_uri(path),
-          headers: _headers(mutation: true), body: jsonEncode(body ?? const {})),
+          headers: _headers(mutation: true),
+          body: jsonEncode(body ?? const {})),
       const Duration(seconds: 20));
   Future<dynamic> put(String path, {Object? body}) => _send(
       () => _client.put(_uri(path),
-          headers: _headers(mutation: true), body: jsonEncode(body ?? const {})),
+          headers: _headers(mutation: true),
+          body: jsonEncode(body ?? const {})),
       const Duration(seconds: 20));
   Future<dynamic> delete(String path) => _send(
       () => _client.delete(_uri(path), headers: _headers(mutation: true)),
