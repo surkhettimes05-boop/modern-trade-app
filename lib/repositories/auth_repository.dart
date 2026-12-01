@@ -20,9 +20,11 @@ class AuthRepository {
       'purpose': 'LOGIN',
       'client': kIsWeb ? 'WEB' : 'APP'
     });
-    if (response is! Map || response['customer'] is! Map ||
-        (!kIsWeb && (response['session_token'] is! String ||
-            (response['session_token'] as String).isEmpty))) {
+    if (response is! Map ||
+        response['customer'] is! Map ||
+        (!kIsWeb &&
+            (response['session_token'] is! String ||
+                (response['session_token'] as String).isEmpty))) {
       throw const ApiException(
           'We could not sign you in. Please request a new code.',
           kind: ApiErrorKind.invalidResponse);
