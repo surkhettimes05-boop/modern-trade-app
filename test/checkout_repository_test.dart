@@ -119,15 +119,19 @@ void main() {
           if (request.url.path == '/api/shopping-cart') {
             return jsonResponse({'id': 'cart-1'});
           }
-          if (request.url.path == '/api/addresses')
+          if (request.url.path == '/api/addresses') {
             return jsonResponse({'id': 'saved-address'});
-          if (request.url.path == '/api/checkout/serviceability')
+          }
+          if (request.url.path == '/api/checkout/serviceability') {
             return jsonResponse(
                 {'serviceable': true, 'fulfillment_store_id': store.id});
-          if (request.url.path.startsWith('/api/checkout/order-attempt/'))
+          }
+          if (request.url.path.startsWith('/api/checkout/order-attempt/')) {
             return jsonResponse({'status': 'NOT_FOUND'});
-          if (request.url.path == '/api/customer-pricing/app/quotes')
+          }
+          if (request.url.path == '/api/customer-pricing/app/quotes') {
             return jsonResponse(quoteResponse());
+          }
           if (request.url.path == '/api/app/checkout/cod') {
             keys.add(
               (jsonDecode(request.body) as Map)['idempotency_key'].toString(),
@@ -300,9 +304,12 @@ void main() {
         if (request.url.path == '/api/shopping-cart') {
           return jsonResponse({'id': 'cart-1'});
         }
-        if (request.url.path.endsWith('/items')) return jsonResponse({});
-        if (request.url.path == '/api/customer-pricing/app/quotes')
+        if (request.url.path.endsWith('/items')) {
+          return jsonResponse({});
+        }
+        if (request.url.path == '/api/customer-pricing/app/quotes') {
           return jsonResponse(quoteResponse());
+        }
         body = jsonDecode(request.body) as Map<String, dynamic>;
         return jsonResponse({'id': 'order'});
       }),
