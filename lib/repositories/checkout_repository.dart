@@ -90,7 +90,8 @@ class CheckoutRepository {
         return order;
       }
       if (previous['status'] != 'NOT_FOUND') {
-        throw const ApiException('Could not resolve the previous checkout attempt.',
+        throw const ApiException(
+            'Could not resolve the previous checkout attempt.',
             kind: ApiErrorKind.invalidResponse);
       }
     }
@@ -172,15 +173,18 @@ class CheckoutRepository {
     final expiry = DateTime.tryParse(activeAttempt.quoteExpiresAt ?? '');
     if (activeAttempt.signedQuoteToken == null ||
         expiry == null ||
-        !expiry.isAfter(DateTime.now().toUtc().add(const Duration(seconds: 30)))) {
+        !expiry
+            .isAfter(DateTime.now().toUtc().add(const Duration(seconds: 30)))) {
       final quoteItems = lines.map((line) {
         final sku = line.product.sku?.trim();
         if (sku == null || sku.isEmpty) {
-          throw const ApiException('Product SKU is missing; checkout unavailable.');
+          throw const ApiException(
+              'Product SKU is missing; checkout unavailable.');
         }
         return {'sku': sku, 'quantity': line.quantity};
       }).toList();
-      final response = await api.post('/api/customer-pricing/app/quotes', body: {
+      final response =
+          await api.post('/api/customer-pricing/app/quotes', body: {
         'store_id': store.id,
         'items': quoteItems,
       });
@@ -278,7 +282,8 @@ class CheckoutRepository {
       prefs.setString(_attemptKey, jsonEncode(attempt.toJson()));
   String _newKey(String customerId) =>
       'mobile-$customerId-${DateTime.now().microsecondsSinceEpoch}-${List.generate(12, (_) => _random.nextInt(16).toRadixString(16)).join()}';
-  String _fingerprint(String storeId, String customerId, List<CartLine> lines, CheckoutDetails details) {
+  String _fingerprint(String storeId, String customerId, List<CartLine> lines,
+      CheckoutDetails details) {
     final entries = lines
         .map((line) => '${line.product.id}:${line.quantity}')
         .toList()
@@ -306,7 +311,13 @@ class _Attempt {
   final String? quoteExpiresAt;
   final bool submitted;
   final Set<String> uploadedProductIds;
-  _Attempt copyWith({String? cartId, String? addressId, String? signedQuoteToken, String? quoteExpiresAt, bool? submitted, Set<String>? uploadedProductIds}) =>
+  _Attempt copyWith(
+          {String? cartId,
+          String? addressId,
+          String? signedQuoteToken,
+          String? quoteExpiresAt,
+          bool? submitted,
+          Set<String>? uploadedProductIds}) =>
       _Attempt(
         key: key,
         fingerprint: fingerprint,
