@@ -82,7 +82,8 @@ class AppState extends ChangeNotifier {
       selectedStore =
           stores.where((store) => store.id == savedStore).firstOrNull ??
               stores.firstOrNull;
-      if (api.hasSession && (!kIsWeb || webAuthCertified)) await validateSession();
+      if (api.hasSession && (!kIsWeb || webAuthCertified))
+        await validateSession();
     } catch (exception) {
       error = userMessage(exception);
     } finally {
