@@ -187,21 +187,24 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(18),
-        child: SizedBox(
-          height: 400,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 400),
           child: Stack(
-            fit: StackFit.expand,
             children: [
-              Image.network(
-                'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85',
-                fit: BoxFit.cover,
+              Positioned.fill(
+                child: Image.network(
+                  'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85',
+                  fit: BoxFit.cover,
+                ),
               ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xE5091C13), Color(0x70091C13)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xE5091C13), Color(0x70091C13)],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
                   ),
                 ),
               ),
@@ -209,6 +212,7 @@ class _Hero extends StatelessWidget {
                 padding: const EdgeInsets.all(28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
