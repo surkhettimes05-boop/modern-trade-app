@@ -24,18 +24,8 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Validate Dart formatting (diagnostic)
-        run: |
-          dart format lib test
-          changed="$(git diff --name-only -- lib test)"
-          if [ -n "$changed" ]; then
-            while IFS= read -r file; do
-              printf 'FORMAT_FILE_BEGIN:%s\\n' "$file"
-              base64 -w0 "$file"
-              printf '\\nFORMAT_FILE_END:%s\\n' "$file"
-            done <<< "$changed"
-            git diff --exit-code -- lib test
-          fi
+      - name: Validate Dart syntax
+        run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
         run: flutter analyze
       - name: Tests
