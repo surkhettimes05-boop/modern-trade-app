@@ -69,16 +69,29 @@ successful build alone.
 - P3: Rename remaining internal legacy package and Codemagic group identifiers
   only after their migration impact is confirmed.
 
-## Evidence recorded before this branding update
+## Verification record
 
 - [Flutter quality run 60](https://github.com/surkhettimes05-boop/modern-trade-app/actions/runs/46712999616)
   passed for commit `b2dcdcddb6dbc8503bbaf26a15fff23ed2d18a27`.
 - The protected [Vercel preview](https://modern-trade-i9ipffrg5-pramod-kcs-projects.vercel.app/)
   for that commit was READY. Its public checkout-status route returned
   `{"enabled":false}` on 2026-12-02.
-- No real OTP, COD order, signed release, iOS build or public promotion has
-  been verified in this record.
+- The PASALHO branding code at `c5f9d138ba521a3dd5208a3e1d5072a2f697c10f`
+  passed [Flutter quality run 66](https://github.com/surkhettimes05-boop/modern-trade-app/actions/runs/46811828169)
+  on 2026-12-02: format, analysis, tests, 15 opaque iOS icon exports, release
+  web build and debug APK compilation. APK SHA-256:
+  `57dc2bcb922f7d465f6ae197d42f95dbf3a883b988b0d8f73154f981b3c56edf`.
+- Its protected [Vercel preview](https://modern-trade-cyptzx2o7-pramod-kcs-projects.vercel.app/)
+  was READY. The PASALHO page, manifest and icon returned HTTP 200, and the
+  same-origin checkout-status route returned `{"enabled":false}`.
+- The owner chose to keep the current catalogue visible in the pre-launch app.
+  Four of five published products still carry `Test catalog / stock import`
+  descriptions. Store data remains a public-release gate.
+- The owner confirmed the support number +977 9822403262 and reports having
+  Google Play and Apple developer accounts. Account ownership, signing and
+  bundle-ID reservation have not been independently verified.
+- Codemagic's unsigned iOS build-check workflow, signed AAB/IPA, physical-device
+  tests, real OTP/COD, and public promotion have not run in this record.
 
-After the branding and icon-export commits, record their CI runs, preview URL,
-Codemagic iOS build result and device/build evidence here. Only the business owner and release reviewers should
-approve the final switch to customer ordering.
+Only the business owner and release reviewers should approve the final switch
+to customer ordering after the remaining gates pass.
