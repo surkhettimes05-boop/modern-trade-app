@@ -94,7 +94,8 @@ session tokens in localStorage.
 1. Confirm ownership of the PASALHO brand icon, sourced from the existing website.
 2. Reserve and confirm `com.pasalho.app` in Play Console and Apple Developer.
 3. Configure the production HTTPS API URL with `--dart-define`.
-4. Provide support and policy values through Dart defines (contact is hidden if unset).
+4. Confirm the approved support number, +977 9822403262. Provide reviewed
+   privacy and terms URLs through Dart defines before publication.
 5. Confirm store listing privacy disclosures and screenshots.
 6. Run `flutter analyze`, `flutter test`, and physical-device checkout tests.
 7. Run the Codemagic iOS unsigned build check, then build a signed Android App
@@ -104,9 +105,9 @@ session tokens in localStorage.
 
 Codemagic currently expects the existing secured `nova_mart_android_signing` variable group (legacy internal name) containing
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and
-`ANDROID_KEY_PASSWORD`. Set `API_BASE_URL` to the production HTTPS API. Optional
-`SUPPORT_PHONE`, `PRIVACY_POLICY_URL`, and `TERMS_URL` values control the support
-and external policy actions. No signing value belongs in source control.
+`ANDROID_KEY_PASSWORD`. Set `API_BASE_URL` to the production HTTPS API. The app defaults to the approved support number +977 9822403262;
+`SUPPORT_PHONE` can override it. `PRIVACY_POLICY_URL` and `TERMS_URL` enable
+external policy actions only after those pages are approved. No signing value belongs in source control.
 
 Prices are parsed from numeric or string API values and totals use integer paisa
 internally. This supports decimal prices while avoiding floating-point total drift.

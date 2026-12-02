@@ -66,7 +66,7 @@ workflows:
         script: |
           flutter build appbundle --release \
             --dart-define=API_BASE_URL="$API_BASE_URL" \
-            --dart-define=SUPPORT_PHONE="$SUPPORT_PHONE" \
+            --dart-define=SUPPORT_PHONE="${SUPPORT_PHONE:-+9779822403262}" \
             --dart-define=PRIVACY_POLICY_URL="$PRIVACY_POLICY_URL" \
             --dart-define=TERMS_URL="$TERMS_URL"
     artifacts:

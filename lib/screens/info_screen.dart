@@ -96,7 +96,14 @@ class InfoScreen extends StatelessWidget {
               onPressed: () => launchUrl(Uri.parse(
                   'https://wa.me/${AppConfig.supportPhone.replaceAll(RegExp(r'\D'), '')}')),
               icon: const Icon(Icons.chat_outlined),
-              label: const Text('Contact support on WhatsApp'),
+              label: Text('WhatsApp ${AppConfig.supportPhone}'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  launchUrl(Uri.parse('tel:${AppConfig.supportPhone}')),
+              icon: const Icon(Icons.call_outlined),
+              label: Text('Call ${AppConfig.supportPhone}'),
             ),
           ],
           if (type == InfoType.privacy && AppConfig.privacyUrl.isNotEmpty)

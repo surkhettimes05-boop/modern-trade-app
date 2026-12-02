@@ -43,12 +43,15 @@ successful build alone.
 
 ### P1: release identity, security and operations
 
-- Confirm `com.pasalho.app` is reserved in Play Console and Apple Developer.
-  Changing an existing published app ID would create a different app.
+- The owner reports having both Google Play and Apple developer accounts.
+  Confirm `com.pasalho.app` is reserved in each console and connect signing
+  securely in Codemagic. Changing an existing published app ID would create a
+  different app.
 - Implement and test browser cookie forwarding, SameSite and CSRF rejection
   before enabling browser OTP. Keep `WEB_AUTH_CERTIFIED=false` meanwhile.
-- Supply an approved privacy-policy URL, customer support contact, terms and
-  store-listing disclosures. The app currently hides unset links and contact.
+- Supply an approved privacy-policy URL, terms and store-listing disclosures.
+  The owner confirmed +977 9822403262 as the support number; the app shows it.
+  The website privacy and terms pages explicitly identify themselves as drafts.
 - Run the generated iOS AppIcon size check, then signed iOS and Android
   release builds. Install them on devices and test their actual backend
   connection. The iOS icon exporter is configured but its CI and Codemagic
