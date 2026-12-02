@@ -6,7 +6,7 @@ void main() {
     final product = Product.fromJson({
       'id': 'product-id',
       'name': 'Basmati Rice',
-      'brand': 'NOVA MART',
+      'brand': 'PASALHO Test Store',
       'category_name': 'Rice',
       'price': '799',
       'original_price': 999,

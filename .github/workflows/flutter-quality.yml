@@ -20,15 +20,43 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: subosito/flutter-action@e938fdf56512cc96ef2f93601a5a40bde3801046 # v2
         with:
-          channel: stable
+          flutter-version: '3.47.7'
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      - name: Verify PASALHO iOS icon export
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pasalho-icons"
+          "$RUNNER_TEMP/pasalho-icons/bin/pip" install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/pasalho-icons/bin/python" scripts/generate-ios-icons.py
       - name: Validate Dart syntax
-        run: dart format --output=none lib test
+        run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
         run: flutter analyze
       - name: Tests
         run: flutter test
+      - name: Compile web preview
+        run: flutter build web --release --dart-define=API_BASE_URL=https://example.invalid
       - name: Compile test APK
-        run: flutter build apk --debug --dart-define=API_BASE_URL=https://example.invalid
+        run: flutter build apk --debug --dart-define=API_BASE_URL=https://storesync-backend-dg8z.onrender.com
+      - name: Record test APK checksum
+        run: sha256sum build/app/outputs/flutter-apk/app-debug.apk
+      - name: Upload private Android test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pasalho-private-android-test-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Compile smaller Android arm64 phone APK
+        run: |
+          flutter build apk --debug --split-per-abi --target-platform android-arm64 \
+            --dart-define=API_BASE_URL=https://storesync-backend-dg8z.onrender.com
+          sha256sum build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+      - name: Upload private Android arm64 phone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pasalho-private-android-arm64-phone-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+          if-no-files-found: error
+          retention-days: 7
