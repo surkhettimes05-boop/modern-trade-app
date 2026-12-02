@@ -14,14 +14,18 @@ its order switch is closed. Keep both switches closed until the release gates in
 - PASALHO home, published categories, live catalog, search, filters and sorting
 - Product details, store selection and persistent local cart
 - Native Nepal mobile OTP authentication with an app session token in secure storage
-- Delivery or pickup and cash-on-delivery checkout screens remain disabled. The
-  current checkout request is incompatible with the backend's signed quote and
-  saved address requirements; server-side cart creation and an idempotency key
-  alone do not make ordering safe to enable.
+- Delivery or pickup and cash-on-delivery checkout screens remain disabled.
+  The client now requests a signed quote, saves a delivery address, and checks
+  uncertain order attempts before retrying. These flows still require real
+  backend and device verification before customer ordering can open.
 - Customer order history, saved addresses and loyalty summary/history
 - Help/FAQ, privacy and terms screens
 - Responsive phone/tablet product grids; failed catalog requests show an error
   without fabricated products or prices
+
+The app uses the established PASALHO icon from the website for its in-app logo,
+web install artwork, Android launcher and iOS launch screen. The iOS AppIcon
+catalogue still requires correctly sized PASALHO exports before App Store submission.
 
 The admin, staff, POS and operations products remain web-only.
 
@@ -85,9 +89,8 @@ session tokens in localStorage.
 
 ## Release checklist
 
-1. Approve and replace the generated Android and iOS launcher icons.
-2. Set final Android application ID and Apple bundle ID if they differ from
-   `com.novamart.modern_trade_flutter`; confirm ownership before changing IDs.
+1. Confirm ownership of the PASALHO brand icon, sourced from the existing website.
+2. Reserve and confirm `com.pasalho.app` in Play Console and Apple Developer.
 3. Configure the production HTTPS API URL with `--dart-define`.
 4. Provide support and policy values through Dart defines (contact is hidden if unset).
 5. Confirm store listing privacy disclosures and screenshots.
@@ -96,7 +99,7 @@ session tokens in localStorage.
 
 ### Required release configuration
 
-Codemagic currently expects a secured legacy-named `nova_mart_android_signing` variable group containing
+Codemagic currently expects the existing secured `nova_mart_android_signing` variable group (legacy internal name) containing
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and
 `ANDROID_KEY_PASSWORD`. Set `API_BASE_URL` to the production HTTPS API. Optional
 `SUPPORT_PHONE`, `PRIVACY_POLICY_URL`, and `TERMS_URL` values control the support

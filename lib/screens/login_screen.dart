@@ -66,7 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Align(child: NovaLogo()),
+                    const Align(child: PasalhoLogo()),
                     const SizedBox(height: 34),
                     Text(
                       _otpSent ? 'Enter your code' : 'Welcome back',

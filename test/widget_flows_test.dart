@@ -14,7 +14,7 @@ import 'test_helpers.dart';
 const widgetProduct = Product(
     id: 'p',
     name: 'Rice',
-    brand: 'NOVA',
+    brand: 'Sample',
     category: 'Food',
     description: '',
     imageUrl: '',
@@ -43,7 +43,7 @@ void main() {
     const blocked = Product(
         id: 'blocked',
         name: 'Blocked item',
-        brand: 'NOVA',
+        brand: 'Sample',
         category: 'Food',
         description: '',
         imageUrl: '',
@@ -95,7 +95,7 @@ void main() {
     final state = AppState(api: testApi((request) async => jsonResponse([])))
       ..products = const [widgetProduct]
       ..selectedStore = const StoreLocation(
-          id: 'store', name: 'NOVA MART Thamel', address: 'Thamel')
+          id: 'store', name: 'PASALHO Test Store', address: 'Birendranagar')
       ..customer = const Customer(id: 'customer');
     await state.addToCart(widgetProduct);
     await tester.pumpWidget(scoped(state, const CheckoutScreen()));
@@ -103,7 +103,7 @@ void main() {
     await tester.tap(find.text('Pickup'));
     await tester.pump();
     expect(find.text('Street, ward and locality'), findsNothing);
-    expect(find.text('NOVA MART Thamel'), findsOneWidget);
+    expect(find.text('PASALHO Test Store'), findsOneWidget);
     expect(find.text('City / municipality'), findsNothing);
   });
 }

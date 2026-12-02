@@ -5,54 +5,30 @@ import '../main.dart';
 import '../models/models.dart';
 import '../screens/product_screen.dart';
 
-class NovaLogo extends StatelessWidget {
-  const NovaLogo({super.key, this.compact = false});
+class PasalhoLogo extends StatelessWidget {
+  const PasalhoLogo({super.key, this.compact = false});
   final bool compact;
 
   @override
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: compact ? 34 : 40,
-            height: compact ? 34 : 40,
-            decoration: BoxDecoration(
-              color: AppColors.brand,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              'P',
-              style: TextStyle(
-                color: AppColors.lime,
-                fontSize: compact ? 18 : 21,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
+          Image.asset(
+            'assets/branding/pasalho-icon.png',
+            width: compact ? 34 : 44,
+            height: compact ? 34 : 44,
+            fit: BoxFit.contain,
+            semanticLabel: 'PASALHO',
           ),
           const SizedBox(width: 8),
-          const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'PASAL',
-                style: TextStyle(
-                  height: .9,
-                  letterSpacing: -.5,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                'HO',
-                style: TextStyle(
-                  height: .9,
-                  letterSpacing: -.5,
-                  color: AppColors.brand,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
+          Text(
+            'PASALHO',
+            style: TextStyle(
+              color: AppColors.brand,
+              fontSize: compact ? 16 : 20,
+              letterSpacing: -0.5,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ],
       );

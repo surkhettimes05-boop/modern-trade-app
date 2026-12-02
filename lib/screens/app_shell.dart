@@ -39,7 +39,7 @@ class _AppShellState extends State<AppShell> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              NovaLogo(),
+              PasalhoLogo(),
               SizedBox(height: 28),
               CircularProgressIndicator(),
             ],
@@ -49,7 +49,7 @@ class _AppShellState extends State<AppShell> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const NovaLogo(compact: true),
+        title: const PasalhoLogo(compact: true),
         actions: const [StoreSelector(), SizedBox(width: 6)],
         bottom: !state.orderingEnabled || state.usingFallbackCatalog
             ? PreferredSize(

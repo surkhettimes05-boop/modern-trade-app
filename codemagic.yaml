@@ -35,7 +35,7 @@ workflows:
         - nova_mart_android_signing
       vars:
         API_BASE_URL: https://storesync-backend-dg8z.onrender.com
-        ANDROID_KEYSTORE_PATH: /tmp/nova-mart-release.jks
+        ANDROID_KEYSTORE_PATH: /tmp/pasalho-release.jks
     scripts:
       - name: Validate release configuration
         script: |

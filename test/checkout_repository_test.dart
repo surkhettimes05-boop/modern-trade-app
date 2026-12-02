@@ -13,14 +13,14 @@ const product = Product(
   id: 'p1',
   sku: 'RICE-001',
   name: 'Rice',
-  brand: 'NOVA',
+  brand: 'Sample',
   category: 'Food',
   description: '',
   imageUrl: '',
   price: 799,
   availability: 'AVAILABLE',
 );
-const store = StoreLocation(id: 's1', name: 'NOVA MART');
+const store = StoreLocation(id: 's1', name: 'PASALHO Test Store');
 const customer = Customer(id: 'c1');
 Map<String, dynamic> quoteResponse() => {
       'quote': {

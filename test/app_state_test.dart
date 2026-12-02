@@ -10,7 +10,7 @@ const stateProduct = Product(
   id: 'p',
   sku: 'RICE-001',
   name: 'Rice',
-  brand: 'NOVA',
+  brand: 'Sample',
   category: 'Food',
   description: '',
   imageUrl: '',
