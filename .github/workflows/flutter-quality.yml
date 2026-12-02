@@ -48,3 +48,15 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Compile smaller Android arm64 phone APK
+        run: |
+          flutter build apk --debug --split-per-abi --target-platform android-arm64 \
+            --dart-define=API_BASE_URL=https://storesync-backend-dg8z.onrender.com
+          sha256sum build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+      - name: Upload private Android arm64 phone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pasalho-private-android-arm64-phone-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+          if-no-files-found: error
+          retention-days: 7
