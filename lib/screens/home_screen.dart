@@ -191,19 +191,13 @@ class _Hero extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 400),
           child: Stack(
             children: [
-              Positioned.fill(
-                child: Image.network(
-                  'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85',
-                  fit: BoxFit.cover,
-                ),
-              ),
               const Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Color(0xE5091C13), Color(0x70091C13)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
+                      colors: [AppColors.brand, AppColors.brandLight],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
                   ),
                 ),
@@ -268,6 +262,7 @@ class _Hero extends StatelessWidget {
                     ),
                     TextButton(
                       onPressed: onShop,
+                      style: TextButton.styleFrom(foregroundColor: Colors.white),
                       child: const Text('Explore published products'),
                     ),
                   ],
