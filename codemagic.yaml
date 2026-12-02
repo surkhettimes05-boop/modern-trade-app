@@ -71,3 +71,26 @@ workflows:
             --dart-define=TERMS_URL="$TERMS_URL"
     artifacts:
       - build/app/outputs/bundle/release/app-release.aab
+
+  ios-build-check:
+    name: PASALHO iOS unsigned build check
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.47.7
+      vars:
+        API_BASE_URL: https://storesync-backend-dg8z.onrender.com
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Generate PASALHO app icons
+        script: |
+          python3 -m venv /tmp/pasalho-icons-venv
+          /tmp/pasalho-icons-venv/bin/pip install --disable-pip-version-check Pillow==11.3.0
+          /tmp/pasalho-icons-venv/bin/python scripts/generate-ios-icons.py
+      - name: Analyze source
+        script: flutter analyze
+      - name: Run tests
+        script: flutter test
+      - name: Compile unsigned iOS app
+        script: flutter build ios --release --no-codesign --dart-define=API_BASE_URL="$API_BASE_URL"

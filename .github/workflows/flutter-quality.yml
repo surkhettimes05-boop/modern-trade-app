@@ -24,6 +24,11 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
+      - name: Verify PASALHO iOS icon export
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pasalho-icons"
+          "$RUNNER_TEMP/pasalho-icons/bin/pip" install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/pasalho-icons/bin/python" scripts/generate-ios-icons.py
       - name: Validate Dart syntax
         run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze

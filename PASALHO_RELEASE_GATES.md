@@ -49,9 +49,10 @@ successful build alone.
   before enabling browser OTP. Keep `WEB_AUTH_CERTIFIED=false` meanwhile.
 - Supply an approved privacy-policy URL, customer support contact, terms and
   store-listing disclosures. The app currently hides unset links and contact.
-- Export all required iOS AppIcon sizes from the approved PASALHO icon; run
-  signed iOS and Android release builds, install them on devices, and test
-  their actual backend connection. The Codemagic signing group has a legacy
+- Run the generated iOS AppIcon size check, then signed iOS and Android
+  release builds. Install them on devices and test their actual backend
+  connection. The iOS icon exporter is configured but its CI and Codemagic
+  runs must be recorded before release. The Codemagic signing group has a legacy
   internal name and must contain operator-owned secrets.
 - Verify migrations, Redis, logging, backup/restore and operational recovery
   on the deployed backend.
@@ -75,6 +76,6 @@ successful build alone.
 - No real OTP, COD order, signed release, iOS build or public promotion has
   been verified in this record.
 
-After this branding commit, record the new commit SHA, CI run, preview URL and
-device/build evidence here. Only the business owner and release reviewers should
+After the branding and icon-export commits, record their CI runs, preview URL,
+Codemagic iOS build result and device/build evidence here. Only the business owner and release reviewers should
 approve the final switch to customer ordering.

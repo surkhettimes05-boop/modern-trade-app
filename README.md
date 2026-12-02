@@ -24,8 +24,10 @@ its order switch is closed. Keep both switches closed until the release gates in
   without fabricated products or prices
 
 The app uses the established PASALHO icon from the website for its in-app logo,
-web install artwork, Android launcher and iOS launch screen. The iOS AppIcon
-catalogue still requires correctly sized PASALHO exports before App Store submission.
+web install artwork, Android launcher and iOS launch screen. The iOS AppIcon catalogue is generated from the same source by
+`scripts/generate-ios-icons.py` during the Codemagic iOS build check. A signed
+IPA and App Store listing still require operator-owned Apple credentials and
+release review.
 
 The admin, staff, POS and operations products remain web-only.
 
@@ -95,7 +97,8 @@ session tokens in localStorage.
 4. Provide support and policy values through Dart defines (contact is hidden if unset).
 5. Confirm store listing privacy disclosures and screenshots.
 6. Run `flutter analyze`, `flutter test`, and physical-device checkout tests.
-7. Build a signed Android App Bundle and iOS archive.
+7. Run the Codemagic iOS unsigned build check, then build a signed Android App
+   Bundle and iOS archive with the operator-owned signing accounts.
 
 ### Required release configuration
 
