@@ -262,7 +262,8 @@ class _Hero extends StatelessWidget {
                     ),
                     TextButton(
                       onPressed: onShop,
-                      style: TextButton.styleFrom(foregroundColor: Colors.white),
+                      style:
+                          TextButton.styleFrom(foregroundColor: Colors.white),
                       child: const Text('Explore published products'),
                     ),
                   ],
