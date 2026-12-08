@@ -113,6 +113,7 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     final paid = _order?['payment_status'] == 'PAID' && _payment?['status'] == 'COMPLETED';
+    final fulfillmentReview = paid && _order?['status'] == 'PENDING_PAYMENT';
     final status = _payment?['status']?.toString() ?? 'NOT_STARTED';
     final retryable = const {'FAILED', 'CANCELLED', 'EXPIRED', 'NOT_STARTED'}.contains(status);
     return Scaffold(
@@ -122,7 +123,7 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
         const SizedBox(height: 12),
         Text('Amount: ${formatNpr(num.tryParse('${_order?['total_amount']}') ?? 0)}'),
         Text('Method: ${_order?['payment_method'] ?? '-'}'),
-        Text(paid ? 'Payment verified. Your receipt is in order history.' : 'Payment $status. Your order remains pending until provider verification.'),
+        Text(fulfillmentReview ? 'Payment verified. Stock reservation needs staff review before fulfillment.' : paid ? 'Payment verified. Your receipt is in order history.' : 'Payment $status. Your order remains pending until provider verification.'),
         if (_payment?['intent_number'] != null) Text('Transaction: ${_payment!['intent_number']}'),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: Colors.red))),
         if (_busy) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
