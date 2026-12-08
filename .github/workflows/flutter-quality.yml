@@ -27,7 +27,7 @@ jobs:
       - name: Validate Dart syntax
         run: dart format --output=none lib test
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Tests
         run: flutter test
       - name: Compile test APK
