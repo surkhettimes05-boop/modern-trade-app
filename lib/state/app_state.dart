@@ -281,6 +281,8 @@ class AppState extends ChangeNotifier {
     int? wardId,
     required String postalCode,
     String? notes,
+    String paymentMethod = 'COD',
+    required String signedQuoteToken,
   }) async {
     if (customer == null) {
       throw const ApiException(
@@ -306,7 +308,9 @@ class AppState extends ChangeNotifier {
         wardId: wardId,
         postalCode: postalCode,
         notes: notes,
+        paymentMethod: paymentMethod,
       ),
+      signedQuoteToken: signedQuoteToken,
     );
     await clearCart();
     return order;

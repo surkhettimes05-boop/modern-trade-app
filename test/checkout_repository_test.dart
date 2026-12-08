@@ -46,7 +46,8 @@ void main() {
           expect(request.method, 'PUT');
           expect(jsonDecode(request.body), {'items': [{'product_id': 'p1', 'quantity': 1}]});
         }
-        if (request.url.path == '/api/checkout/cod') {
+        if (request.url.path == '/api/addresses') return jsonResponse({'id': 'address-1'});
+        if (request.url.path == '/api/app/checkout/cod') {
           final body = jsonDecode(request.body) as Map;
           expect(body['shipping_municipality_id'], 1);
           expect(body['shipping_ward_id'], 2);
@@ -54,6 +55,8 @@ void main() {
           expect(body.containsKey('shipping_state'), isFalse);
           expect(body.containsKey('customer_id'), isFalse);
           expect(body.containsKey('total'), isFalse);
+          expect(body['address_id'], 'address-1');
+          expect(body['signed_quote_token'], 'signed-test-quote');
           return jsonResponse({'id': 'order-1', 'total': 799});
         }
         return jsonResponse({});
@@ -64,12 +67,14 @@ void main() {
       customer: customer,
       lines: const [CartLine(product: product, quantity: 1)],
       details: details,
+      signedQuoteToken: 'signed-test-quote',
     );
     expect(order.id, 'order-1');
     expect(paths, [
       '/api/shopping-cart',
       '/api/shopping-cart/cart-1/items',
-      '/api/checkout/cod',
+      '/api/addresses',
+      '/api/app/checkout/cod',
     ]);
     expect(
       (await SharedPreferences.getInstance()).getString('checkout_attempt_v2'),
@@ -89,7 +94,8 @@ void main() {
           if (request.url.path == '/api/shopping-cart') {
             return jsonResponse({'id': 'cart-1'});
           }
-          if (request.url.path == '/api/checkout/cod') {
+          if (request.url.path == '/api/addresses') return jsonResponse({'id': 'address-1'});
+          if (request.url.path == '/api/app/checkout/cod') {
             keys.add(
               (jsonDecode(request.body) as Map)['idempotency_key'].toString(),
             );
@@ -106,6 +112,7 @@ void main() {
         customer: customer,
         lines: const [CartLine(product: product, quantity: 1)],
         details: details,
+        signedQuoteToken: 'signed-test-quote',
       );
       await expectLater(
         args(),
@@ -139,6 +146,7 @@ void main() {
         customer: customer,
         lines: const [CartLine(product: product, quantity: 1)],
         details: details,
+        signedQuoteToken: 'signed-test-quote',
       ),
       throwsA(isA<ApiException>()),
     );
@@ -169,6 +177,7 @@ void main() {
         name: 'Asha',
         phone: '9812345678',
       ),
+      signedQuoteToken: 'signed-test-quote',
     );
     expect(body['delivery_type'], 'PICKUP');
     expect(body.containsKey('shipping_address'), isFalse);
