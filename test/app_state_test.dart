@@ -109,4 +109,5 @@ Future<CustomerOrder> _checkout(AppState state) => state.checkout(
   phone: '9812345678',
   address: '',
   postalCode: '',
+  signedQuoteToken: 'signed-test-quote',
 );
