@@ -351,17 +351,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.payments_outlined, color: AppColors.brand),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             _paymentMethod == 'COD' ? 'Cash on delivery' : '$_paymentMethod sandbox payment',
-                            style: TextStyle(fontWeight: FontWeight.w900),
+                            style: const TextStyle(fontWeight: FontWeight.w900),
                           ),
                         ),
-                        Icon(Icons.check_circle, color: AppColors.brand),
+                        const Icon(Icons.check_circle, color: AppColors.brand),
                       ],
                     ),
                     const Divider(height: 28),
