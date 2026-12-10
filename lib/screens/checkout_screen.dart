@@ -40,7 +40,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _loadPaymentOptions() async {
     try {
-      final methods = await AppScope.of(context).checkoutRepository.paymentOptions();
+      final methods =
+          await AppScope.of(context).checkoutRepository.paymentOptions();
       if (mounted) setState(() => _paymentOptions = methods);
     } catch (_) {
       if (mounted) setState(() => _paymentOptions = const ['COD']);
@@ -119,22 +120,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     try {
       final store = state.selectedStore;
       if (store == null) throw const ApiException('Choose an open store.');
-      final quote = await state.checkoutRepository.priceQuote(store, state.cart);
+      final quote =
+          await state.checkoutRepository.priceQuote(store, state.cart);
       final finalTotal = num.tryParse('${quote['finalTotal']}');
       final token = quote['signedQuoteToken']?.toString();
       if (finalTotal == null || token == null || token.isEmpty) {
         throw const ApiException('Could not confirm the current order total.');
       }
       if (!mounted) return;
-      final accepted = await showDialog<bool>(context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Confirm current price'),
-          content: Text('The confirmed product total is ${formatNpr(finalTotal)}. Delivery is added at checkout. Continue with ${_paymentMethod == 'COD' ? 'cash on delivery' : _paymentMethod}?'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Review')),
-            ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Continue')),
-          ],
-        ));
+      final accepted = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: const Text('Confirm current price'),
+                content: Text(
+                    'The confirmed product total is ${formatNpr(finalTotal)}. Delivery is added at checkout. Continue with ${_paymentMethod == 'COD' ? 'cash on delivery' : _paymentMethod}?'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Review')),
+                  ElevatedButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Continue')),
+                ],
+              ));
       if (accepted != true || !mounted) return;
       final order = await state.checkout(
         deliveryType: _deliveryType,
@@ -150,9 +158,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
       if (!mounted) return;
       if (_paymentMethod != 'COD') {
-        await Navigator.pushReplacement(context, MaterialPageRoute<void>(
-          builder: (_) => PaymentScreen(orderId: order.id),
-        ));
+        await Navigator.pushReplacement(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => PaymentScreen(orderId: order.id),
+            ));
         return;
       }
       await showDialog<void>(
@@ -360,7 +370,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            _paymentMethod == 'COD' ? 'Cash on delivery' : '$_paymentMethod sandbox payment',
+                            _paymentMethod == 'COD'
+                                ? 'Cash on delivery'
+                                : '$_paymentMethod sandbox payment',
                             style: const TextStyle(fontWeight: FontWeight.w900),
                           ),
                         ),
@@ -384,11 +396,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             if (_paymentOptions.length > 1) ...[
               const SizedBox(height: 12),
               ..._paymentOptions.map((method) => RadioListTile<String>(
-                title: Text(method == 'COD' ? 'Cash on delivery' : '$method sandbox hosted payment'),
-                value: method,
-                groupValue: _paymentMethod,
-                onChanged: _busy ? null : (value) => setState(() => _paymentMethod = value ?? 'COD'),
-              )),
+                    title: Text(method == 'COD'
+                        ? 'Cash on delivery'
+                        : '$method sandbox hosted payment'),
+                    value: method,
+                    groupValue: _paymentMethod,
+                    onChanged: _busy
+                        ? null
+                        : (value) =>
+                            setState(() => _paymentMethod = value ?? 'COD'),
+                  )),
             ],
             if (_deliveryType == 'DELIVERY')
               Text(
@@ -424,7 +441,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       color: Colors.white,
                     ),
                   )
-                : Text('${_paymentMethod == 'COD' ? 'Place COD order' : 'Continue to $_paymentMethod'} · ${formatNpr(total)}'),
+                : Text(
+                    '${_paymentMethod == 'COD' ? 'Place COD order' : 'Continue to $_paymentMethod'} · ${formatNpr(total)}'),
           ),
         ),
       ),

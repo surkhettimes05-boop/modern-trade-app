@@ -336,7 +336,9 @@ void main() {
     final repo = CheckoutRepository(testApi((request) async {
       paths.add(request.url.path);
       if (request.url.path == '/api/checkout/payment-options') {
-        return jsonResponse({'methods': ['COD', 'KHALTI']});
+        return jsonResponse({
+          'methods': ['COD', 'KHALTI']
+        });
       }
       if (request.url.path == '/api/shopping-cart') {
         return jsonResponse({'id': 'cart-1'});
@@ -346,7 +348,9 @@ void main() {
         final body = jsonDecode(request.body) as Map;
         expect(body['signed_quote_token'], 'signed-test-quote');
         expect(body.containsKey('total'), isFalse);
-        return jsonResponse({'order': {'id': 'order-khalti'}});
+        return jsonResponse({
+          'order': {'id': 'order-khalti'}
+        });
       }
       return jsonResponse({});
     }));

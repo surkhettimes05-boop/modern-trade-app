@@ -52,7 +52,8 @@ class CheckoutRepository {
     final items = lines.map((line) {
       final sku = line.product.sku?.trim();
       if (sku == null || sku.isEmpty) {
-        throw const ApiException('A cart product is missing its SKU. Refresh your cart.');
+        throw const ApiException(
+            'A cart product is missing its SKU. Refresh your cart.');
       }
       return {'sku': sku, 'quantity': line.quantity};
     }).toList();
@@ -95,7 +96,8 @@ class CheckoutRepository {
       }
     }
     // Include shipping information to prevent idempotency key reuse with different details.
-    final fingerprint = '${_fingerprint(store.id, customer.id, lines, details)}|${details.paymentMethod}';
+    final fingerprint =
+        '${_fingerprint(store.id, customer.id, lines, details)}|${details.paymentMethod}';
     final prefs = await SharedPreferences.getInstance();
     var attempt = _Attempt.read(prefs.getString(_attemptKey));
     if (attempt == null || attempt.fingerprint != fingerprint) {
@@ -211,9 +213,9 @@ class CheckoutRepository {
     final expiry = DateTime.tryParse(activeAttempt.quoteExpiresAt ?? '');
     if (signedQuoteToken == null &&
         (activeAttempt.signedQuoteToken == null ||
-        expiry == null ||
-        !expiry
-            .isAfter(DateTime.now().toUtc().add(const Duration(seconds: 30))))) {
+            expiry == null ||
+            !expiry.isAfter(
+                DateTime.now().toUtc().add(const Duration(seconds: 30))))) {
       final quoteItems = lines.map((line) {
         final sku = line.product.sku?.trim();
         if (sku == null || sku.isEmpty) {
@@ -254,7 +256,8 @@ class CheckoutRepository {
         'cart_id': activeAttempt.cartId,
         'store_id': store.id,
         'idempotency_key': activeAttempt.key,
-        'signed_quote_token': signedQuoteToken ?? activeAttempt.signedQuoteToken,
+        'signed_quote_token':
+            signedQuoteToken ?? activeAttempt.signedQuoteToken,
         'delivery_type': details.deliveryType,
         'shipping_name': details.name,
         'shipping_phone': details.phone,
@@ -276,7 +279,8 @@ class CheckoutRepository {
     }
     final orderData = details.paymentMethod == 'COD' ? result : result['order'];
     if (orderData is! Map) {
-      throw const ApiException('The order response was incomplete. Check order history.',
+      throw const ApiException(
+          'The order response was incomplete. Check order history.',
           kind: ApiErrorKind.invalidResponse);
     }
     final order = CustomerOrder.fromJson(Map<String, dynamic>.from(orderData));

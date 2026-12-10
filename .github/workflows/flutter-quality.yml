@@ -30,15 +30,7 @@ jobs:
           "$RUNNER_TEMP/pasalho-icons/bin/pip" install --disable-pip-version-check Pillow==11.3.0
           "$RUNNER_TEMP/pasalho-icons/bin/python" scripts/generate-ios-icons.py
       - name: Validate Dart syntax
-        run: dart format lib test
-      - name: Return formatted sources for reconciliation
-        uses: actions/upload-artifact@v4
-        with:
-          name: pasalho-dart-formatted-sources
-          path: |
-            lib/
-            test/
-          retention-days: 1
+        run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Tests

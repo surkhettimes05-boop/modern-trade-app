@@ -105,9 +105,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   order: orders[index],
                   onCancel: () => _cancel(orders[index]),
                   onPayment: () async {
-                    await Navigator.push(context, MaterialPageRoute<void>(
-                      builder: (_) => PaymentScreen(orderId: orders[index].id),
-                    ));
+                    await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              PaymentScreen(orderId: orders[index].id),
+                        ));
                     if (context.mounted) _reload();
                   },
                 ),
@@ -119,7 +122,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.onCancel, required this.onPayment});
+  const _OrderCard(
+      {required this.order, required this.onCancel, required this.onPayment});
   final CustomerOrder order;
   final VoidCallback onCancel;
   final VoidCallback onPayment;
@@ -183,10 +187,13 @@ class _OrderCard extends StatelessWidget {
               Text('Payment: ${order.paymentStatus.replaceAll('_', ' ')}'),
               if (order.paymentMethod != 'COD') ...[
                 const SizedBox(height: 10),
-                TextButton(onPressed: onPayment, child: const Text('Check or continue payment')),
+                TextButton(
+                    onPressed: onPayment,
+                    child: const Text('Check or continue payment')),
               ],
-              if (order.paymentMethod == 'COD' && (order.status == 'PENDING_PAYMENT' ||
-                  order.status == 'CONFIRMED')) ...[
+              if (order.paymentMethod == 'COD' &&
+                  (order.status == 'PENDING_PAYMENT' ||
+                      order.status == 'CONFIRMED')) ...[
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerRight,
