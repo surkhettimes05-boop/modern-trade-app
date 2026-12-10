@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../core/api_client.dart';
 import '../models/models.dart';
 
@@ -12,12 +14,23 @@ class AuthRepository {
   }
 
   Future<Customer> verifyOtp(String phone, String code) async {
-    final response = await api.post('/api/auth/otp/verify',
-        body: {'phone': phone, 'otp_code': code, 'purpose': 'LOGIN'});
-    if (response is! Map || response['customer'] is! Map) {
+    final response = await api.post('/api/auth/otp/verify', body: {
+      'phone': phone,
+      'otp_code': code,
+      'purpose': 'LOGIN',
+      'client': kIsWeb ? 'WEB' : 'APP'
+    });
+    if (response is! Map ||
+        response['customer'] is! Map ||
+        (!kIsWeb &&
+            (response['session_token'] is! String ||
+                (response['session_token'] as String).isEmpty))) {
       throw const ApiException(
           'We could not sign you in. Please request a new code.',
           kind: ApiErrorKind.invalidResponse);
+    }
+    if (!kIsWeb) {
+      await api.saveAppSession(response['session_token'] as String);
     }
     return Customer.fromJson(
         Map<String, dynamic>.from(response['customer'] as Map));
@@ -35,8 +48,10 @@ class AuthRepository {
   Future<void> logout() async {
     try {
       await api.post('/api/auth/logout');
-    } finally {
       await api.clearSession();
+    } on ApiException catch (error) {
+      if (error.isAuthenticationError) return;
+      rethrow;
     }
   }
 }

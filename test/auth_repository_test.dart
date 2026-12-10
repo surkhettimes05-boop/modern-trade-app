@@ -19,12 +19,20 @@ void main() {
 
   test('OTP verify maps customer and failed OTP remains safe', () async {
     var succeeds = true;
-    final repo = AuthRepository(testApi((_) async => succeeds
-        ? jsonResponse({
-            'customer': {'id': 'customer-1', 'preferred_name': 'Asha'}
-          })
-        : jsonResponse({'error': 'wrong database code'}, 401)));
+    late Map<String, dynamic> verifyBody;
+    final api = testApi((request) async {
+      verifyBody = jsonDecode(request.body) as Map<String, dynamic>;
+      return succeeds
+          ? jsonResponse({
+              'customer': {'id': 'customer-1', 'preferred_name': 'Asha'},
+              'session_token': 'native-token',
+            })
+          : jsonResponse({'error': 'wrong database code'}, 401);
+    });
+    final repo = AuthRepository(api);
     expect((await repo.verifyOtp('9812345678', '123456')).id, 'customer-1');
+    expect(api.hasSession, isTrue);
+    expect(verifyBody['client'], 'APP');
     succeeds = false;
     await expectLater(
         repo.verifyOtp('9812345678', '000000'), throwsA(isA<ApiException>()));
@@ -35,5 +43,18 @@ void main() {
           'customer': {'id': 'restored'}
         })));
     expect((await repo.validateSession())?.id, 'restored');
+  });
+
+  test('failed remote logout retains native token for retry', () async {
+    final store = MemorySessionStore();
+    final api = testApi(
+      (_) async => jsonResponse({'error': 'temporarily unavailable'}, 503),
+      store: store,
+    );
+    await api.saveAppSession('native-token');
+    await expectLater(
+        AuthRepository(api).logout(), throwsA(isA<ApiException>()));
+    expect(api.hasSession, isTrue);
+    expect(store.values['customer_app_session'], 'native-token');
   });
 }
