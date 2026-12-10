@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_theme.dart';
+import '../core/api_client.dart';
 import '../main.dart';
 import 'addresses_screen.dart';
 import 'info_screen.dart';
@@ -34,28 +37,39 @@ class AccountScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Your NOVA MART account',
+                  'Your PASALHO account',
                   style: Theme.of(context)
                       .textTheme
                       .titleLarge
                       ?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Sign in to checkout, manage addresses, track orders and view loyalty points.',
+                Text(
+                  state.orderingEnabled
+                      ? 'Sign in to manage your account and orders.'
+                      : 'PASALHO is coming to Birendranagar. Join the free founding membership while online orders are closed.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted, height: 1.5),
+                  style: const TextStyle(color: AppColors.muted, height: 1.5),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.push<void>(
-                      context,
-                      MaterialPageRoute(builder: (_) => const LoginScreen()),
-                    ),
-                    child: const Text('Sign in with OTP'),
-                  ),
+                  child: kIsWeb
+                      ? ElevatedButton(
+                          onPressed: () => launchUrl(
+                            Uri.parse('https://tally.so/r/larWB6'),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          child: const Text('Join free founding membership'),
+                        )
+                      : ElevatedButton(
+                          onPressed: () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const LoginScreen()),
+                          ),
+                          child: const Text('Sign in with OTP'),
+                        ),
                 ),
               ],
             ),
@@ -83,7 +97,7 @@ class AccountScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    customer.preferredName ?? 'NOVA MART customer',
+                    customer.preferredName ?? 'PASALHO customer',
                     style: Theme.of(context)
                         .textTheme
                         .titleLarge
@@ -127,7 +141,7 @@ class AccountScreen extends StatelessWidget {
               const Divider(height: 1, indent: 58),
               _AccountTile(
                 icon: Icons.stars_outlined,
-                title: 'NOVA Rewards',
+                title: 'PASALHO Rewards',
                 subtitle: 'Balance and points history',
                 onTap: () => Navigator.push<void>(
                   context,
@@ -142,10 +156,18 @@ class AccountScreen extends StatelessWidget {
         const SizedBox(height: 18),
         OutlinedButton.icon(
           onPressed: () async {
-            await state.logout();
-            if (context.mounted) {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(const SnackBar(content: Text('Signed out')));
+            try {
+              await state.logout();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Signed out')));
+              }
+            } catch (error) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(userMessage(error))),
+                );
+              }
             }
           },
           icon: const Icon(Icons.logout),

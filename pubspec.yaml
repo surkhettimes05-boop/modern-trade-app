@@ -1,5 +1,5 @@
 name: modern_trade_flutter
-description: Nova Mart customer shopping app for the StoreSync Nepal pilot.
+description: PASALHO customer app for Birendranagar, Surkhet.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -15,6 +15,8 @@ dependencies:
   intl: ^0.20.2
   shared_preferences: ^2.5.3
   url_launcher: ^6.3.1
+  web: ^1.1.1
+  webview_flutter: ^4.13.0
 
 dev_dependencies:
   flutter_test:
@@ -23,3 +25,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/pasalho-icon.png

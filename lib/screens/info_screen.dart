@@ -15,67 +15,43 @@ class InfoScreen extends StatelessWidget {
     final (title, intro, sections) = switch (type) {
       InfoType.help => (
           'Help and FAQ',
-          'Quick answers for shopping with NOVA MART.',
+          'Quick answers about PASALHO.',
           const [
             (
-              'How do I place an order?',
-              'Add available items to your cart, choose a live store, sign in with OTP, and complete the cash-on-delivery checkout.'
+              'Can I place an order?',
+              'Online orders are not open yet. Published information is available to explore, and prices and availability may change before opening.'
             ),
             (
-              'Can I collect my order?',
-              'Yes. Select Pickup during checkout. The selected store will prepare the order.'
+              'Is delivery or pickup available?',
+              'Delivery areas, pickup arrangements, and opening details will be confirmed before ordering begins.'
             ),
             (
-              'How do I cancel?',
-              'Open My orders from your account. Eligible pending orders can be cancelled before fulfilment.'
+              'How can I join?',
+              'Free founding membership registration is available through the link on the home screen.'
             ),
             (
               'How does payment work?',
-              'The certified Nepal pilot currently accepts cash on delivery or cash at pickup.'
+              'No payment or order is accepted in this app during pre-launch.'
             ),
           ],
         ),
       InfoType.privacy => (
           'Privacy policy',
-          'How StoreSync handles customer information in the NOVA MART app.',
+          'PASALHO privacy information for this app is being reviewed.',
           const [
             (
-              'Information we use',
-              'We use account, contact, address, order, device, and support information to provide the shopping service.'
-            ),
-            (
-              'Security',
-              'Authentication data is stored using the device secure-storage service. All production API traffic must use HTTPS.'
-            ),
-            (
-              'Your choices',
-              'You can manage saved addresses, sign out, and contact support about your customer data.'
-            ),
-            (
-              'Retention',
-              'Order and transaction information may be retained where required for operational, tax, fraud-prevention, and legal purposes.'
+              'Current policy',
+              'An approved privacy policy has not been configured in this build. The founding membership form opens on Tally, where you can review its information before submitting.'
             ),
           ],
         ),
       InfoType.terms => (
           'Terms and conditions',
-          'The basic terms for the Nepal production pilot.',
+          'PASALHO ordering terms are being reviewed.',
           const [
             (
-              'Orders',
-              'Orders remain subject to stock, price, serviceability, and store confirmation.'
-            ),
-            (
-              'Pricing',
-              'Prices are shown in Nepalese rupees. The server validates authoritative prices during checkout.'
-            ),
-            (
-              'Delivery and pickup',
-              'Availability, preparation, and delivery timing vary by store and location.'
-            ),
-            (
-              'Cancellations',
-              'Cancellation is available only while an order remains in an eligible pre-fulfilment state.'
+              'Online ordering',
+              'Online orders are not open. An approved terms document must be configured before customer checkout is enabled.'
             ),
           ],
         ),
@@ -120,7 +96,14 @@ class InfoScreen extends StatelessWidget {
               onPressed: () => launchUrl(Uri.parse(
                   'https://wa.me/${AppConfig.supportPhone.replaceAll(RegExp(r'\D'), '')}')),
               icon: const Icon(Icons.chat_outlined),
-              label: const Text('Contact support on WhatsApp'),
+              label: Text('WhatsApp ${AppConfig.supportPhone}'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  launchUrl(Uri.parse('tel:${AppConfig.supportPhone}')),
+              icon: const Icon(Icons.call_outlined),
+              label: Text('Call ${AppConfig.supportPhone}'),
             ),
           ],
           if (type == InfoType.privacy && AppConfig.privacyUrl.isNotEmpty)
@@ -133,10 +116,6 @@ class InfoScreen extends StatelessWidget {
                 onPressed: () => launchUrl(Uri.parse(AppConfig.termsUrl)),
                 icon: const Icon(Icons.open_in_new),
                 label: const Text('View current terms')),
-          const Text(
-            'Last updated: August 2026',
-            style: TextStyle(color: AppColors.muted, fontSize: 11),
-          ),
         ],
       ),
     );

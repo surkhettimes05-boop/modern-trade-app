@@ -8,8 +8,9 @@ import 'test_helpers.dart';
 
 const stateProduct = Product(
   id: 'p',
+  sku: 'RICE-001',
   name: 'Rice',
-  brand: 'NOVA',
+  brand: 'Sample',
   category: 'Food',
   description: '',
   imageUrl: '',
@@ -23,8 +24,13 @@ void main() {
   test(
     'checkout guards signed-in, live-store, and cart requirements',
     () async {
-      final state = AppState(api: testApi((_) async => jsonResponse({})))
-        ..products = const [stateProduct];
+      final state = AppState(
+        api: testApi((request) async =>
+            request.url.path == '/api/public/checkout-status'
+                ? jsonResponse({'enabled': true})
+                : jsonResponse({})),
+        checkoutCertified: true,
+      )..products = const [stateProduct];
       await state.addToCart(stateProduct);
       await expectLater(
         _checkout(state),
@@ -45,47 +51,64 @@ void main() {
   );
 
   test('failed cart upload keeps local cart intact', () async {
-    final state =
-        AppState(
-            api: testApi((request) async {
-              if (request.url.path == '/api/shopping-cart') {
-                return jsonResponse({'id': 'cart'});
-              }
-              return jsonResponse({'error': 'stock changed'}, 409);
-            }),
-          )
-          ..products = const [stateProduct]
-          ..customer = const Customer(id: 'c')
-          ..selectedStore = const StoreLocation(id: 's', name: 'Store');
+    final state = AppState(
+      api: testApi((request) async {
+        if (request.url.path == '/api/shopping-cart') {
+          return jsonResponse({'id': 'cart'});
+        }
+        if (request.url.path == '/api/public/checkout-status') {
+          return jsonResponse({'enabled': true});
+        }
+        return jsonResponse({'error': 'stock changed'}, 409);
+      }),
+      checkoutCertified: true,
+    )
+      ..products = const [stateProduct]
+      ..customer = const Customer(id: 'c')
+      ..selectedStore = const StoreLocation(id: 's', name: 'Store');
     await state.addToCart(stateProduct);
     await expectLater(_checkout(state), throwsA(isA<ApiException>()));
     expect(state.cart, hasLength(1));
   });
 
   test('successful checkout clears local cart', () async {
-    final state =
-        AppState(
-            api: testApi((request) async {
-              if (request.url.path == '/api/shopping-cart') {
-                return jsonResponse({'id': 'cart'});
-              }
-              if (request.url.path.endsWith('/items')) return jsonResponse({});
-              return jsonResponse({'id': 'order'});
-            }),
-          )
-          ..products = const [stateProduct]
-          ..customer = const Customer(id: 'c')
-          ..selectedStore = const StoreLocation(id: 's', name: 'Store');
+    final state = AppState(
+      api: testApi((request) async {
+        if (request.url.path == '/api/shopping-cart') {
+          return jsonResponse({'id': 'cart'});
+        }
+        if (request.url.path == '/api/public/checkout-status') {
+          return jsonResponse({'enabled': true});
+        }
+        if (request.url.path.endsWith('/items')) return jsonResponse({});
+        if (request.url.path == '/api/customer-pricing/app/quotes') {
+          return jsonResponse({
+            'quote': {
+              'signedQuoteToken': 'signed-quote-token-for-contract-tests',
+              'expiresAt': DateTime.now()
+                  .toUtc()
+                  .add(const Duration(minutes: 5))
+                  .toIso8601String(),
+            },
+          });
+        }
+        return jsonResponse({'id': 'order'});
+      }),
+      checkoutCertified: true,
+    )
+      ..products = const [stateProduct]
+      ..customer = const Customer(id: 'c')
+      ..selectedStore = const StoreLocation(id: 's', name: 'Store');
     await state.addToCart(stateProduct);
     expect((await _checkout(state)).id, 'order');
     expect(state.cart, isEmpty);
   });
 
   test(
-    'initialize restores secure session and falls back on invalid catalog',
+    'initialize restores native session and shows no fictional catalog',
     () async {
       final store = MemorySessionStore()
-        ..values['customer_session'] = 'session';
+        ..values['customer_app_session'] = 'session';
       final api = testApi((request) async {
         if (request.url.path == '/api/auth/session/validate') {
           return jsonResponse({
@@ -98,15 +121,29 @@ void main() {
       await state.initialize();
       expect(state.customer?.id, 'restored');
       expect(state.usingFallbackCatalog, isTrue);
-      expect(state.products, isNotEmpty);
+      expect(state.products, isEmpty);
     },
   );
+
+  test('checkout remains closed when server status is unavailable', () async {
+    final state = AppState(
+      api: testApi((_) async => jsonResponse({'error': 'unavailable'}, 503)),
+      checkoutCertified: true,
+    )
+      ..customer = const Customer(id: 'c')
+      ..selectedStore = const StoreLocation(id: 's', name: 'Store')
+      ..products = const [stateProduct];
+    await state.addToCart(stateProduct);
+    await expectLater(_checkout(state), throwsA(isA<ApiException>()));
+    expect(state.orderingEnabled, isFalse);
+  });
 }
 
 Future<CustomerOrder> _checkout(AppState state) => state.checkout(
-  deliveryType: 'PICKUP',
-  name: 'Asha',
-  phone: '9812345678',
-  address: '',
-  postalCode: '',
-);
+      deliveryType: 'PICKUP',
+      name: 'Asha',
+      phone: '9812345678',
+      address: '',
+      postalCode: '',
+      signedQuoteToken: 'signed-test-quote',
+    );

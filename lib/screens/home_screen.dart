@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_theme.dart';
 import '../main.dart';
@@ -32,8 +33,8 @@ class HomeScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 30, 16, 14),
               child: SectionHeading(
-                eyebrow: 'StoreSync opening range',
-                title: 'Shop by category',
+                eyebrow: 'PASALHO catalogue',
+                title: 'Explore categories',
                 action: TextButton(
                     onPressed: () => onShop(null),
                     child: const Text('View all')),
@@ -90,14 +91,22 @@ class HomeScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 32, 16, 14),
               child: SectionHeading(
-                eyebrow: 'Everyday value',
-                title: 'Popular right now',
+                eyebrow: 'Published catalogue',
+                title: 'Explore products',
                 action: TextButton(
                     onPressed: () => onShop(null),
                     child: const Text('Shop all')),
               ),
             ),
           ),
+          if (state.products.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                    state.error ?? 'No published products are available yet.'),
+              ),
+            ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             sliver: SliverLayoutBuilder(
@@ -178,21 +187,18 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(18),
-        child: SizedBox(
-          height: 400,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 400),
           child: Stack(
-            fit: StackFit.expand,
             children: [
-              Image.network(
-                'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85',
-                fit: BoxFit.cover,
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xE5091C13), Color(0x70091C13)],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.brand, AppColors.brandLight],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                   ),
                 ),
               ),
@@ -200,6 +206,7 @@ class _Hero extends StatelessWidget {
                 padding: const EdgeInsets.all(28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
@@ -210,7 +217,7 @@ class _Hero extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
-                        'THIS WEEK AT NOVA MART',
+                        'COMING SOON TO BIRENDRANAGAR',
                         style: TextStyle(
                           fontSize: 10,
                           letterSpacing: 1,
@@ -220,7 +227,7 @@ class _Hero extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     const Text(
-                      'Big savings for\neveryday living.',
+                      'PASALHO is coming\nto Birendranagar.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 40,
@@ -231,15 +238,33 @@ class _Hero extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Groceries, home essentials and more — quality products at prices made for everyday life.',
+                      'Explore published information. Prices and availability may change before opening. Online orders are not open yet.',
                       style: TextStyle(color: Color(0xFFEDF5F0), height: 1.5),
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
-                      onPressed: onShop,
+                      onPressed: () async {
+                        final opened = await launchUrl(
+                          Uri.parse('https://tally.so/r/larWB6'),
+                          mode: LaunchMode.externalApplication,
+                        );
+                        if (!opened && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text(
+                                    'Could not open the membership form. Please try again.')),
+                          );
+                        }
+                      },
                       iconAlignment: IconAlignment.end,
-                      icon: const Icon(Icons.arrow_forward),
-                      label: const Text("Shop today's deals"),
+                      icon: const Icon(Icons.open_in_new),
+                      label: const Text('Join free founding membership'),
+                    ),
+                    TextButton(
+                      onPressed: onShop,
+                      style:
+                          TextButton.styleFrom(foregroundColor: Colors.white),
+                      child: const Text('Explore published products'),
                     ),
                   ],
                 ),

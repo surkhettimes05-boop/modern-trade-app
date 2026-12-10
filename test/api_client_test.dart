@@ -5,33 +5,25 @@ import 'package:modern_trade_flutter/core/api_client.dart';
 import 'test_helpers.dart';
 
 void main() {
-  test('captures rotated cookies from GET and sends them on PUT', () async {
+  test('native app session uses bearer auth and ignores response cookies',
+      () async {
     final store = MemorySessionStore();
     late http.Request putRequest;
     final api = testApi((request) async {
-      if (request.method == 'GET') {
-        return jsonResponse(
-            {},
-            200,
-            {
-              'set-cookie':
-                  'customer_session=new-session; Path=/, customer_csrf=new-csrf; Path=/'
-            });
-      }
       putRequest = request;
-      return jsonResponse({});
+      return jsonResponse(
+          {}, 200, {'set-cookie': 'customer_session=browser-only; Path=/'});
     }, store: store);
-    await api.get('/rotate');
+    await api.saveAppSession('native-token');
     await api.put('/protected');
-    expect(store.values['customer_session'], 'new-session');
-    expect(
-        putRequest.headers['cookie'], contains('customer_session=new-session'));
-    expect(putRequest.headers['x-csrf-token'], 'new-csrf');
+    expect(store.values['customer_app_session'], 'native-token');
+    expect(putRequest.headers['authorization'], 'Bearer native-token');
+    expect(putRequest.headers.containsKey('cookie'), isFalse);
+    expect(putRequest.headers.containsKey('x-csrf-token'), isFalse);
   });
 
   test('401 clears secure session and notifies app once', () async {
-    final store = MemorySessionStore()
-      ..values.addAll({'customer_session': 'old', 'customer_csrf': 'csrf'});
+    final store = MemorySessionStore()..values['customer_app_session'] = 'old';
     var expirations = 0;
     final api = testApi(
         (_) async => jsonResponse({'error': 'internal detail'}, 401),

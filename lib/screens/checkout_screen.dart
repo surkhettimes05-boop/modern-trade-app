@@ -4,6 +4,7 @@ import '../core/app_theme.dart';
 import '../core/api_client.dart';
 import '../main.dart';
 import '../models/models.dart';
+import 'payment_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
@@ -23,6 +24,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Map<String, dynamic>? _quote;
   bool _loadingAreas = false;
   bool _initialized = false;
+  List<String> _paymentOptions = const ['COD'];
+  String _paymentMethod = 'COD';
   int _quoteRequest = 0;
 
   @override
@@ -31,6 +34,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (!_initialized) {
       _initialized = true;
       _loadAreas();
+      _loadPaymentOptions();
+    }
+  }
+
+  Future<void> _loadPaymentOptions() async {
+    try {
+      final methods =
+          await AppScope.of(context).checkoutRepository.paymentOptions();
+      if (mounted) setState(() => _paymentOptions = methods);
+    } catch (_) {
+      if (mounted) setState(() => _paymentOptions = const ['COD']);
     }
   }
 
@@ -104,6 +118,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _error = null;
     });
     try {
+      final store = state.selectedStore;
+      if (store == null) throw const ApiException('Choose an open store.');
+      final quote =
+          await state.checkoutRepository.priceQuote(store, state.cart);
+      final finalTotal = num.tryParse('${quote['finalTotal']}');
+      final token = quote['signedQuoteToken']?.toString();
+      if (finalTotal == null || token == null || token.isEmpty) {
+        throw const ApiException('Could not confirm the current order total.');
+      }
+      if (!mounted) return;
+      final accepted = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: const Text('Confirm current price'),
+                content: Text(
+                    'The confirmed product total is ${formatNpr(finalTotal)}. Delivery is added at checkout. Continue with ${_paymentMethod == 'COD' ? 'cash on delivery' : _paymentMethod}?'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Review')),
+                  ElevatedButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Continue')),
+                ],
+              ));
+      if (accepted != true || !mounted) return;
       final order = await state.checkout(
         deliveryType: _deliveryType,
         name: _name.text.trim(),
@@ -113,8 +153,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         wardId: _wardId,
         postalCode: _postalCode.text.trim(),
         notes: _notes.text.trim(),
+        paymentMethod: _paymentMethod,
+        signedQuoteToken: token,
       );
       if (!mounted) return;
+      if (_paymentMethod != 'COD') {
+        await Navigator.pushReplacement(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => PaymentScreen(orderId: order.id),
+            ));
+        return;
+      }
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -149,9 +199,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final municipality = _areas
-        .where((area) => area['id'] == _municipalityId)
-        .firstOrNull;
+    final municipality =
+        _areas.where((area) => area['id'] == _municipalityId).firstOrNull;
     final wards = (municipality?['wards'] as List?) ?? [];
     final fee = num.tryParse('${_quote?['delivery_fee']}')?.toDouble() ?? 0;
     final total = state.cartSubtotal + (_deliveryType == 'DELIVERY' ? fee : 0);
@@ -164,7 +213,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             Text(
               'Fulfilment',
-              style: Theme.of(context).textTheme.titleLarge
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
                   ?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 10),
@@ -202,7 +253,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 24),
             Text(
               'Contact and address',
-              style: Theme.of(context).textTheme.titleLarge
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
                   ?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
@@ -217,8 +270,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               controller: _phone,
               validator: (value) =>
                   RegExp(r'^(\+977)?9[6-9]\d{8}$').hasMatch(value?.trim() ?? '')
-                  ? null
-                  : 'Enter a valid Nepal mobile number',
+                      ? null
+                      : 'Enter a valid Nepal mobile number',
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(labelText: 'Mobile number'),
@@ -311,17 +364,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.payments_outlined, color: AppColors.brand),
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Cash on delivery',
-                            style: TextStyle(fontWeight: FontWeight.w900),
+                            _paymentMethod == 'COD'
+                                ? 'Cash on delivery'
+                                : '$_paymentMethod sandbox payment',
+                            style: const TextStyle(fontWeight: FontWeight.w900),
                           ),
                         ),
-                        Icon(Icons.check_circle, color: AppColors.brand),
+                        const Icon(Icons.check_circle, color: AppColors.brand),
                       ],
                     ),
                     const Divider(height: 28),
@@ -338,6 +393,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
               ),
             ),
+            if (_paymentOptions.length > 1) ...[
+              const SizedBox(height: 12),
+              ..._paymentOptions.map((method) => RadioListTile<String>(
+                    title: Text(method == 'COD'
+                        ? 'Cash on delivery'
+                        : '$method sandbox hosted payment'),
+                    value: method,
+                    groupValue: _paymentMethod,
+                    onChanged: _busy
+                        ? null
+                        : (value) =>
+                            setState(() => _paymentMethod = value ?? 'COD'),
+                  )),
+            ],
             if (_deliveryType == 'DELIVERY')
               Text(
                 _quote?['serviceable'] == true
@@ -359,8 +428,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
           child: ElevatedButton(
-            onPressed:
-                _busy ||
+            onPressed: _busy ||
                     (_deliveryType == 'DELIVERY' &&
                         _quote?['serviceable'] != true)
                 ? null
@@ -373,7 +441,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       color: Colors.white,
                     ),
                   )
-                : Text('Place COD order · ${formatNpr(total)}'),
+                : Text(
+                    '${_paymentMethod == 'COD' ? 'Place COD order' : 'Continue to $_paymentMethod'} · ${formatNpr(total)}'),
           ),
         ),
       ),

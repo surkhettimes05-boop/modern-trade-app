@@ -5,6 +5,7 @@ import '../core/api_client.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
+import 'payment_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -103,6 +104,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 itemBuilder: (context, index) => _OrderCard(
                   order: orders[index],
                   onCancel: () => _cancel(orders[index]),
+                  onPayment: () async {
+                    await Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              PaymentScreen(orderId: orders[index].id),
+                        ));
+                    if (context.mounted) _reload();
+                  },
                 ),
               ),
             );
@@ -112,9 +122,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.onCancel});
+  const _OrderCard(
+      {required this.order, required this.onCancel, required this.onPayment});
   final CustomerOrder order;
   final VoidCallback onCancel;
+  final VoidCallback onPayment;
   @override
   Widget build(BuildContext context) => Card(
         child: Padding(
@@ -172,8 +184,16 @@ class _OrderCard extends StatelessWidget {
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
-              if (order.status == 'PENDING_PAYMENT' ||
-                  order.status == 'CONFIRMED') ...[
+              Text('Payment: ${order.paymentStatus.replaceAll('_', ' ')}'),
+              if (order.paymentMethod != 'COD') ...[
+                const SizedBox(height: 10),
+                TextButton(
+                    onPressed: onPayment,
+                    child: const Text('Check or continue payment')),
+              ],
+              if (order.paymentMethod == 'COD' &&
+                  (order.status == 'PENDING_PAYMENT' ||
+                      order.status == 'CONFIRMED')) ...[
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerRight,

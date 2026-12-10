@@ -58,7 +58,7 @@ class Product {
       id: _text(json['id']),
       sku: json['sku']?.toString(),
       name: _text(json['name'], 'Product'),
-      brand: _text(json['brand'], 'NOVA MART'),
+      brand: _text(json['brand'], 'Brand not provided'),
       category: _text(json['category_name'], 'Everyday essentials'),
       categoryId: json['category_id']?.toString(),
       description: _text(json['description']),
@@ -122,7 +122,7 @@ class StoreLocation {
 
   factory StoreLocation.fromJson(Map<String, dynamic> json) => StoreLocation(
         id: _text(json['id']),
-        name: _text(json['name'], 'NOVA MART'),
+        name: _text(json['name'], 'Store name unavailable'),
         address: json['address']?.toString(),
         phone: json['phone']?.toString(),
         hours: json['hours']?.toString(),
@@ -176,6 +176,8 @@ class CustomerOrder {
     this.orderNumber,
     this.orderDate,
     this.deliveryType,
+    this.paymentMethod = 'COD',
+    this.paymentStatus = 'PENDING',
   });
   final String id;
   final String? orderNumber;
@@ -184,6 +186,8 @@ class CustomerOrder {
   int get totalMinor => (total * 100).round();
   final DateTime? orderDate;
   final String? deliveryType;
+  final String paymentMethod;
+  final String paymentStatus;
 
   factory CustomerOrder.fromJson(Map<String, dynamic> json) => CustomerOrder(
         id: _text(json['id']),
@@ -194,6 +198,8 @@ class CustomerOrder {
         orderDate:
             DateTime.tryParse(_text(json['order_date'] ?? json['created_at'])),
         deliveryType: json['delivery_type']?.toString(),
+        paymentMethod: _text(json['payment_method'], 'COD'),
+        paymentStatus: _text(json['payment_status'], 'PENDING'),
       );
 }
 
