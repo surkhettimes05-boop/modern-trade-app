@@ -205,6 +205,8 @@ class AppState extends ChangeNotifier {
     int? wardId,
     required String postalCode,
     String? notes,
+    String paymentMethod = 'COD',
+    required String signedQuoteToken,
   }) async {
     await refreshOrderingStatus();
     if (!orderingEnabled) {
@@ -236,7 +238,9 @@ class AppState extends ChangeNotifier {
         wardId: wardId,
         postalCode: postalCode,
         notes: notes,
+        paymentMethod: paymentMethod,
       ),
+      signedQuoteToken: signedQuoteToken,
     );
     await clearCart();
     return order;

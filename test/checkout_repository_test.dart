@@ -329,4 +329,84 @@ void main() {
     expect(body.containsKey('shipping_address'), isFalse);
     expect(body.containsKey('shipping_city'), isFalse);
   });
+
+  test('electronic checkout uses its own attempt and retains payment recovery',
+      () async {
+    final paths = <String>[];
+    final repo = CheckoutRepository(testApi((request) async {
+      paths.add(request.url.path);
+      if (request.url.path == '/api/checkout/payment-options') {
+        return jsonResponse({'methods': ['COD', 'KHALTI']});
+      }
+      if (request.url.path == '/api/shopping-cart') {
+        return jsonResponse({'id': 'cart-1'});
+      }
+      if (request.url.path.endsWith('/items')) return jsonResponse({});
+      if (request.url.path == '/api/app/checkout/khalti') {
+        final body = jsonDecode(request.body) as Map;
+        expect(body['signed_quote_token'], 'signed-test-quote');
+        expect(body.containsKey('total'), isFalse);
+        return jsonResponse({'order': {'id': 'order-khalti'}});
+      }
+      return jsonResponse({});
+    }));
+    expect(await repo.paymentOptions(), ['COD', 'KHALTI']);
+    final order = await repo.checkout(
+      store: store,
+      customer: customer,
+      lines: const [CartLine(product: product, quantity: 1)],
+      details: const CheckoutDetails(
+        deliveryType: 'PICKUP',
+        name: 'Asha',
+        phone: '9812345678',
+        paymentMethod: 'KHALTI',
+      ),
+      signedQuoteToken: 'signed-test-quote',
+    );
+    expect(order.id, 'order-khalti');
+    expect(paths, contains('/api/app/checkout/khalti'));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('pending_payment_order_id'), 'order-khalti');
+    expect(prefs.getString('checkout_attempt_v3'), isNull);
+  });
+
+  test('uncertain electronic checkout restores the owned order for payment',
+      () async {
+    var submissions = 0;
+    final repo = CheckoutRepository(testApi((request) async {
+      if (request.url.path == '/api/shopping-cart') {
+        return jsonResponse({'id': 'cart-1'});
+      }
+      if (request.url.path.endsWith('/items')) return jsonResponse({});
+      if (request.url.path == '/api/app/checkout/esewa') {
+        submissions++;
+        throw TimeoutException('response lost');
+      }
+      if (request.url.path.startsWith('/api/checkout/order-attempt/')) {
+        return jsonResponse({
+          'status': 'RECEIVED',
+          'order': {'id': 'recovered-order'},
+        });
+      }
+      return jsonResponse({});
+    }));
+    Future<CustomerOrder> checkout() => repo.checkout(
+          store: store,
+          customer: customer,
+          lines: const [CartLine(product: product, quantity: 1)],
+          details: const CheckoutDetails(
+            deliveryType: 'PICKUP',
+            name: 'Asha',
+            phone: '9812345678',
+            paymentMethod: 'ESEWA',
+          ),
+          signedQuoteToken: 'signed-test-quote',
+        );
+    await expectLater(checkout(), throwsA(isA<ApiException>()));
+    expect((await checkout()).id, 'recovered-order');
+    expect(submissions, 1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('pending_payment_order_id'), 'recovered-order');
+    expect(prefs.getString('checkout_attempt_v3'), isNull);
+  });
 }

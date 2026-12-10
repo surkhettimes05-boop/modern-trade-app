@@ -17,6 +17,7 @@ class CheckoutDetails {
     this.wardId,
     this.postalCode = '',
     this.notes,
+    this.paymentMethod = 'COD',
   });
   final String deliveryType;
   final String name;
@@ -26,6 +27,7 @@ class CheckoutDetails {
   final int? wardId;
   final String postalCode;
   final String? notes;
+  final String paymentMethod;
 }
 
 class CheckoutRepository {
@@ -35,11 +37,41 @@ class CheckoutRepository {
   final Random _random;
   static const _attemptKey = 'checkout_attempt_v3';
 
+  Future<List<String>> paymentOptions() async {
+    final result = await api.get('/api/checkout/payment-options');
+    if (result is! Map || result['methods'] is! List) return const ['COD'];
+    final methods = (result['methods'] as List)
+        .map((value) => value.toString())
+        .where((value) => const ['COD', 'ESEWA', 'KHALTI'].contains(value))
+        .toList();
+    return methods.contains('COD') ? methods : const ['COD'];
+  }
+
+  Future<Map<String, dynamic>> priceQuote(
+      StoreLocation store, List<CartLine> lines) async {
+    final items = lines.map((line) {
+      final sku = line.product.sku?.trim();
+      if (sku == null || sku.isEmpty) {
+        throw const ApiException('A cart product is missing its SKU. Refresh your cart.');
+      }
+      return {'sku': sku, 'quantity': line.quantity};
+    }).toList();
+    final result = await api.post('/api/customer-pricing/app/quotes', body: {
+      'store_id': store.id,
+      'items': items,
+    });
+    if (result is! Map || result['quote'] is! Map) {
+      throw const ApiException('Could not confirm current prices.');
+    }
+    return Map<String, dynamic>.from(result['quote'] as Map);
+  }
+
   Future<CustomerOrder> checkout({
     required StoreLocation store,
     required Customer customer,
     required List<CartLine> lines,
     required CheckoutDetails details,
+    String? signedQuoteToken,
   }) async {
     if (lines.isEmpty) throw const ApiException('Your cart is empty');
     if (details.deliveryType != 'PICKUP' &&
@@ -49,6 +81,9 @@ class CheckoutRepository {
     if (details.deliveryType == 'DELIVERY' &&
         (details.municipalityId == null || details.wardId == null)) {
       throw const ApiException('Choose a serviceable municipality and ward.');
+    }
+    if (!const ['COD', 'ESEWA', 'KHALTI'].contains(details.paymentMethod)) {
+      throw const ApiException('Choose an available payment method.');
     }
     for (final line in lines) {
       if (!line.product.isAvailable ||
@@ -60,7 +95,7 @@ class CheckoutRepository {
       }
     }
     // Include shipping information to prevent idempotency key reuse with different details.
-    final fingerprint = _fingerprint(store.id, customer.id, lines, details);
+    final fingerprint = '${_fingerprint(store.id, customer.id, lines, details)}|${details.paymentMethod}';
     final prefs = await SharedPreferences.getInstance();
     var attempt = _Attempt.read(prefs.getString(_attemptKey));
     if (attempt == null || attempt.fingerprint != fingerprint) {
@@ -87,6 +122,9 @@ class CheckoutRepository {
               kind: ApiErrorKind.invalidResponse);
         }
         await prefs.remove(_attemptKey);
+        if (details.paymentMethod != 'COD') {
+          await prefs.setString('pending_payment_order_id', order.id);
+        }
         return order;
       }
       if (previous['status'] != 'NOT_FOUND') {
@@ -171,10 +209,11 @@ class CheckoutRepository {
     // Signed pricing quotes expire after five minutes. Obtain a fresh token
     // before submission if there is insufficient time left to checkout.
     final expiry = DateTime.tryParse(activeAttempt.quoteExpiresAt ?? '');
-    if (activeAttempt.signedQuoteToken == null ||
+    if (signedQuoteToken == null &&
+        (activeAttempt.signedQuoteToken == null ||
         expiry == null ||
         !expiry
-            .isAfter(DateTime.now().toUtc().add(const Duration(seconds: 30)))) {
+            .isAfter(DateTime.now().toUtc().add(const Duration(seconds: 30))))) {
       final quoteItems = lines.map((line) {
         final sku = line.product.sku?.trim();
         if (sku == null || sku.isEmpty) {
@@ -210,12 +249,12 @@ class CheckoutRepository {
     activeAttempt = activeAttempt.copyWith(submitted: true);
     await _save(prefs, activeAttempt);
     final result = await api.post(
-      '/api/app/checkout/cod',
+      '/api/app/checkout/${details.paymentMethod.toLowerCase()}',
       body: {
         'cart_id': activeAttempt.cartId,
         'store_id': store.id,
         'idempotency_key': activeAttempt.key,
-        'signed_quote_token': activeAttempt.signedQuoteToken,
+        'signed_quote_token': signedQuoteToken ?? activeAttempt.signedQuoteToken,
         'delivery_type': details.deliveryType,
         'shipping_name': details.name,
         'shipping_phone': details.phone,
@@ -235,7 +274,12 @@ class CheckoutRepository {
         kind: ApiErrorKind.invalidResponse,
       );
     }
-    final order = CustomerOrder.fromJson(Map<String, dynamic>.from(result));
+    final orderData = details.paymentMethod == 'COD' ? result : result['order'];
+    if (orderData is! Map) {
+      throw const ApiException('The order response was incomplete. Check order history.',
+          kind: ApiErrorKind.invalidResponse);
+    }
+    final order = CustomerOrder.fromJson(Map<String, dynamic>.from(orderData));
     if (order.id.isEmpty) {
       throw const ApiException(
         'The order could not be confirmed. Please retry safely.',
@@ -243,6 +287,9 @@ class CheckoutRepository {
       );
     }
     await prefs.remove(_attemptKey);
+    if (details.paymentMethod != 'COD') {
+      await prefs.setString('pending_payment_order_id', order.id);
+    }
     return order;
   }
 
