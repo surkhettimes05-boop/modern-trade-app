@@ -112,6 +112,27 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
+  testWidgets('pre-launch app opens a request from the shop shortcut',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState()
+      ..loading = false
+      ..products = const [widgetProduct];
+    await tester.pumpWidget(PasalhoApp(state: state));
+    await tester.tap(find.text('Shop').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add Rice to request').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Increase quantity of Rice').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Review request · 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open WhatsApp request'), findsOneWidget);
+    expect(find.text('Continue to checkout'), findsNothing);
+    expect(state.cart.single.quantity, 2);
+  });
+
   testWidgets('cart cannot enter checkout while ordering is closed', (
     tester,
   ) async {

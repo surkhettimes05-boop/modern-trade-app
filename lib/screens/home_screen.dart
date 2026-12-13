@@ -171,9 +171,13 @@ class _SearchPrompt extends StatelessWidget {
             children: [
               Icon(Icons.search),
               SizedBox(width: 10),
-              Text(
-                'Search products, brands and categories',
-                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              Expanded(
+                child: Text(
+                  'Search products, brands and categories',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
               ),
             ],
           ),
