@@ -301,7 +301,7 @@ class ProductCard extends StatelessWidget {
                   if (!product.isAvailable || product.isVariableWeight) ...[
                     const SizedBox(height: 6),
                     Text(
-                      product.isAvailable ? 'View options' : 'Unavailable',
+                      product.isAvailable ? 'View details' : 'Unavailable',
                       style: const TextStyle(
                         color: AppColors.muted,
                         fontWeight: FontWeight.w600,

@@ -132,8 +132,9 @@ class CartScreen extends StatelessWidget {
                                     builder: (_) => const LoginScreen(),
                                   ),
                                 );
-                                if (signedIn != true || !context.mounted)
+                                if (signedIn != true || !context.mounted) {
                                   return;
+                                }
                               }
                               await Navigator.push<void>(
                                 context,
