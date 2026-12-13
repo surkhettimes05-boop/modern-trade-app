@@ -75,36 +75,54 @@ class _AppShellState extends State<AppShell> {
             : null,
       ),
       body: IndexedStack(index: _index, children: _pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view),
-            label: 'Shop',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: state.cartCount > 0,
-              label: Text('${state.cartCount}'),
-              child: const Icon(Icons.shopping_cart_outlined),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_index < 2 && state.cartCount > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              child: ElevatedButton.icon(
+                onPressed: () => setState(() => _index = 2),
+                icon: const Icon(Icons.shopping_basket_outlined),
+                label: Text(
+                  '${state.orderingEnabled ? 'View basket' : 'Review request'} · ${state.cartCount}',
+                ),
+              ),
             ),
-            selectedIcon: Badge(
-              isLabelVisible: state.cartCount > 0,
-              label: Text('${state.cartCount}'),
-              child: const Icon(Icons.shopping_cart),
-            ),
-            label: 'Cart',
-          ),
-          NavigationDestination(
-            icon: Icon(state.isSignedIn ? Icons.person : Icons.person_outline),
-            label: 'Account',
+          NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (value) => setState(() => _index = value),
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Home',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.grid_view_outlined),
+                selectedIcon: Icon(Icons.grid_view),
+                label: 'Shop',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: state.cartCount > 0,
+                  label: Text('${state.cartCount}'),
+                  child: const Icon(Icons.shopping_cart_outlined),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: state.cartCount > 0,
+                  label: Text('${state.cartCount}'),
+                  child: const Icon(Icons.shopping_cart),
+                ),
+                label: 'Cart',
+              ),
+              NavigationDestination(
+                icon: Icon(
+                  state.isSignedIn ? Icons.person : Icons.person_outline,
+                ),
+                label: 'Account',
+              ),
+            ],
           ),
         ],
       ),

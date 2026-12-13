@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_config.dart';
 import '../core/app_theme.dart';
 import '../main.dart';
 import '../models/models.dart';
@@ -168,6 +169,8 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final quantity = state.cartController.quantityFor(product);
+    final canAdd = product.isAvailable && !state.usingFallbackCatalog;
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: EdgeInsets.zero,
@@ -186,6 +189,53 @@ class ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ProductImage(url: product.imageUrl),
+                  if (!product.isVariableWeight && (canAdd || quantity > 0))
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Material(
+                        color: Colors.white,
+                        shape: const StadiumBorder(),
+                        elevation: 3,
+                        clipBehavior: Clip.antiAlias,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (quantity > 0) ...[
+                              IconButton(
+                                tooltip: 'Decrease quantity of ${product.name}',
+                                onPressed: () => state.setCartQuantity(
+                                  product,
+                                  state.cartController.quantityFor(product) - 1,
+                                ),
+                                icon: const Icon(Icons.remove),
+                              ),
+                              Semantics(
+                                liveRegion: true,
+                                label: 'Quantity of ${product.name}',
+                                child: Text(
+                                  '$quantity',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            IconButton(
+                              key: const ValueKey('quick-add'),
+                              tooltip: quantity > 0
+                                  ? 'Increase quantity of ${product.name}'
+                                  : 'Add ${product.name} to ${state.orderingEnabled ? 'basket' : 'request'}',
+                              onPressed:
+                                  canAdd && quantity < AppConfig.maxCartQuantity
+                                      ? () => state.addToCart(product)
+                                      : null,
+                              icon: const Icon(Icons.add),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (state.orderingEnabled && product.discountPercent > 0)
                     Positioned(
                       left: 8,
@@ -248,37 +298,16 @@ class ProductCard extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 39,
-                    child: ElevatedButton.icon(
-                      onPressed: state.orderingEnabled && product.isAvailable
-                          ? () {
-                              state.addToCart(product);
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  SnackBar(
-                                    content:
-                                        Text('${product.name} added to cart'),
-                                    duration: const Duration(seconds: 1),
-                                  ),
-                                );
-                            }
-                          : null,
-                      icon: const Icon(Icons.add, size: 17),
-                      label: Text(!product.isAvailable
-                          ? 'Unavailable'
-                          : state.orderingEnabled
-                              ? 'Add'
-                              : 'Preview only'),
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(0, 39),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                  if (!product.isAvailable || product.isVariableWeight) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      product.isAvailable ? 'View details' : 'Unavailable',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
