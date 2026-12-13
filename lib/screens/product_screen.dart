@@ -165,22 +165,24 @@ class _ProductScreenState extends State<ProductScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: state.orderingEnabled && product.isAvailable
+                  onPressed: !state.usingFallbackCatalog && product.isAvailable
                       ? () async {
                           await state.addToCart(product, quantity: _quantity);
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                  content:
-                                      Text('${product.name} added to cart')),
+                                content: Text(
+                                  '${product.name} added to ${state.orderingEnabled ? 'basket' : 'request'}',
+                                ),
+                              ),
                             );
                           }
                         }
                       : null,
                   icon: const Icon(Icons.shopping_cart_outlined),
-                  label: Text(state.orderingEnabled
-                      ? 'Add to cart'
-                      : 'Ordering is not open yet'),
+                  label: Text(
+                    state.orderingEnabled ? 'Add to cart' : 'Add to request',
+                  ),
                 ),
               ),
             ],

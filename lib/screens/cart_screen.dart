@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../core/app_config.dart';
 import '../core/app_theme.dart';
 import '../main.dart';
 import '../models/models.dart';
@@ -11,16 +13,40 @@ class CartScreen extends StatelessWidget {
   const CartScreen({super.key, required this.onShop});
   final VoidCallback onShop;
 
+  Future<void> _openRequest(BuildContext context, List<CartLine> cart) async {
+    final phone = AppConfig.supportPhone.replaceAll(RegExp(r'\D'), '');
+    final message = [
+      'Hello PASALHO, please confirm stock and prices for these items:',
+      for (final line in cart)
+        '- ${line.quantity} × ${line.product.name}'
+            '${line.product.sku == null ? '' : ' (${line.product.sku})'}',
+    ].join('\n');
+    final url = Uri.https('wa.me', '/$phone', {'text': message});
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } on Exception {
+      // The basket stays available if the device cannot open WhatsApp.
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open WhatsApp. Try again.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    if (state.cart.isEmpty) {
+    final cart = state.cart;
+    if (cart.isEmpty) {
       return EmptyState(
         icon: Icons.shopping_cart_outlined,
         title: 'Your cart is ready for good things',
         message: 'Add everyday essentials and come back when you are ready.',
         action: ElevatedButton(
-            onPressed: onShop, child: const Text('Start shopping')),
+          onPressed: onShop,
+          child: const Text('Start shopping'),
+        ),
       );
     }
     return Column(
@@ -28,10 +54,10 @@ class CartScreen extends StatelessWidget {
         Expanded(
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-            itemCount: state.cart.length,
+            itemCount: cart.length,
             separatorBuilder: (_, __) => const Divider(height: 24),
             itemBuilder: (context, index) {
-              final line = state.cart[index];
+              final line = cart[index];
               return _CartLineItem(line: line);
             },
           ),
@@ -48,11 +74,19 @@ class CartScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Expanded(child: Text('Subtotal')),
+                    Expanded(
+                      child: Text(
+                        state.orderingEnabled
+                            ? 'Subtotal'
+                            : 'Estimated subtotal',
+                      ),
+                    ),
                     Text(
                       formatNpr(state.cartSubtotal),
                       style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w900),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ],
                 ),
@@ -63,41 +97,60 @@ class CartScreen extends StatelessWidget {
                       child: Text(
                         state.orderingEnabled
                             ? 'Delivery charges are confirmed at checkout'
-                            : 'PASALHO is coming to Birendranagar. Prices and availability may change before opening. Online orders are not open yet.',
+                            : 'PASALHO confirms stock and final prices on WhatsApp.',
                         style: const TextStyle(
-                            color: AppColors.muted, fontSize: 11),
+                          color: AppColors.muted,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 13),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: !state.orderingEnabled
-                        ? null
-                        : () async {
-                            if (!state.isSignedIn) {
-                              final signedIn = await Navigator.push<bool>(
+                if (!state.orderingEnabled && AppConfig.supportPhone.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: cart.every((line) => line.product.isAvailable)
+                          ? () => _openRequest(context, cart)
+                          : null,
+                      icon: const Icon(Icons.chat_outlined),
+                      label: const Text('Open WhatsApp request'),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: !state.orderingEnabled
+                          ? null
+                          : () async {
+                              if (!state.isSignedIn) {
+                                final signedIn = await Navigator.push<bool>(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginScreen(),
+                                  ),
+                                );
+                                if (signedIn != true || !context.mounted)
+                                  return;
+                              }
+                              await Navigator.push<void>(
                                 context,
                                 MaterialPageRoute(
-                                    builder: (_) => const LoginScreen()),
+                                  builder: (_) => const CheckoutScreen(),
+                                ),
                               );
-                              if (signedIn != true || !context.mounted) return;
-                            }
-                            await Navigator.push<void>(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const CheckoutScreen()),
-                            );
-                          },
-                    iconAlignment: IconAlignment.end,
-                    icon: const Icon(Icons.arrow_forward),
-                    label: Text(state.orderingEnabled
-                        ? 'Continue to checkout'
-                        : 'Online orders are not open yet'),
+                            },
+                      iconAlignment: IconAlignment.end,
+                      icon: const Icon(Icons.arrow_forward),
+                      label: Text(
+                        state.orderingEnabled
+                            ? 'Continue to checkout'
+                            : 'Online orders are not open yet',
+                      ),
+                    ),
                   ),
-                ),
               ],
             ),
           ),

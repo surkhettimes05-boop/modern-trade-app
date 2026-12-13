@@ -41,61 +41,99 @@ void main() {
   testWidgets('unavailable product cannot be added', (tester) async {
     final state = AppState();
     const blocked = Product(
-        id: 'blocked',
-        name: 'Blocked item',
-        brand: 'Sample',
-        category: 'Food',
-        description: '',
-        imageUrl: '',
-        price: 1,
-        availability: 'BLOCKED');
-    await tester.pumpWidget(scoped(
+      id: 'blocked',
+      name: 'Blocked item',
+      brand: 'Sample',
+      category: 'Food',
+      description: '',
+      imageUrl: '',
+      price: 1,
+      availability: 'BLOCKED',
+    );
+    await tester.pumpWidget(
+      scoped(
         state,
         const Scaffold(
-            body: SizedBox(
-                width: 260,
-                height: 420,
-                child: ProductCard(product: blocked)))));
-    expect(find.widgetWithText(ElevatedButton, 'Unavailable'), findsOneWidget);
-    expect(
-        tester
-            .widget<ElevatedButton>(
-                find.widgetWithText(ElevatedButton, 'Unavailable'))
-            .onPressed,
-        isNull);
+          body: SizedBox(
+            width: 260,
+            height: 420,
+            child: ProductCard(product: blocked),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Unavailable'), findsOneWidget);
+    expect(find.byTooltip('Add Blocked item to request'), findsNothing);
   });
 
-  testWidgets('cart checkout requires sign in and navigates to login',
-      (tester) async {
+  testWidgets('quick add updates and removes a pack from the request', (
+    tester,
+  ) async {
+    final state = AppState()..products = const [widgetProduct];
+    await tester.pumpWidget(
+      scoped(
+        state,
+        const Scaffold(
+          body: SizedBox(
+            width: 160,
+            height: 240,
+            child: ProductCard(product: widgetProduct),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Add Rice to request'));
+    await tester.pumpAndSettle();
+    expect(state.cartCount, 1);
+    await tester.tap(find.byTooltip('Increase quantity of Rice'));
+    await tester.pumpAndSettle();
+    expect(state.cartCount, 2);
+    final decrease = find.byTooltip('Decrease quantity of Rice');
+    await tester.tap(decrease);
+    await tester.tap(decrease);
+    await tester.pumpAndSettle();
+    expect(state.cartCount, 0);
+    expect(find.byTooltip('Add Rice to request'), findsOneWidget);
+  });
+
+  testWidgets('cart checkout requires sign in and navigates to login', (
+    tester,
+  ) async {
     final state = AppState()
       ..products = const [widgetProduct]
       ..orderingEnabled = true;
     await state.addToCart(widgetProduct);
-    await tester
-        .pumpWidget(scoped(state, Scaffold(body: CartScreen(onShop: () {}))));
+    await tester.pumpWidget(
+      scoped(state, Scaffold(body: CartScreen(onShop: () {}))),
+    );
     await tester.tap(find.text('Continue to checkout'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
-  testWidgets('cart cannot enter checkout while ordering is closed',
-      (tester) async {
+  testWidgets('cart cannot enter checkout while ordering is closed', (
+    tester,
+  ) async {
     final state = AppState()..products = const [widgetProduct];
     await state.addToCart(widgetProduct);
-    await tester
-        .pumpWidget(scoped(state, Scaffold(body: CartScreen(onShop: () {}))));
-    final button =
-        find.widgetWithText(ElevatedButton, 'Online orders are not open yet');
-    expect(button, findsOneWidget);
-    expect(tester.widget<ElevatedButton>(button).onPressed, isNull);
+    await tester.pumpWidget(
+      scoped(state, Scaffold(body: CartScreen(onShop: () {}))),
+    );
+    expect(find.text('Continue to checkout'), findsNothing);
+    expect(find.text('Open WhatsApp request'), findsOneWidget);
   });
 
-  testWidgets('pickup immediately hides delivery address and shows store',
-      (tester) async {
+  testWidgets('pickup immediately hides delivery address and shows store', (
+    tester,
+  ) async {
     final state = AppState(api: testApi((request) async => jsonResponse([])))
       ..products = const [widgetProduct]
       ..selectedStore = const StoreLocation(
-          id: 'store', name: 'PASALHO Test Store', address: 'Birendranagar')
+        id: 'store',
+        name: 'PASALHO Test Store',
+        address: 'Birendranagar',
+      )
       ..customer = const Customer(id: 'customer');
     await state.addToCart(widgetProduct);
     await tester.pumpWidget(scoped(state, const CheckoutScreen()));

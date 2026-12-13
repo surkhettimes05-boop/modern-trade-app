@@ -8,6 +8,7 @@ import '../models/models.dart';
 class CartController {
   final Map<String, int> _quantities = {};
   Map<String, int> get quantities => Map.unmodifiable(_quantities);
+  int quantityFor(Product product) => _quantities[product.id] ?? 0;
 
   Future<void> restore(Iterable<Product> products) async {
     _quantities.clear();

@@ -23,6 +23,7 @@ class Product {
     this.rating = 0,
     this.reviewCount = 0,
     this.unit,
+    this.packSize,
   });
 
   final String id;
@@ -39,10 +40,21 @@ class Product {
   final int reviewCount;
   final String availability;
   final String? unit;
+  final String? packSize;
 
   /// Unknown or future backend states must fail closed.
   bool get isAvailable =>
       const {'AVAILABLE'}.contains(availability.trim().toUpperCase());
+  bool get isVariableWeight =>
+      (packSize?.trim().isEmpty ?? true) &&
+      const {
+        'kg',
+        'g',
+        'kilogram',
+        'kilograms',
+        'gram',
+        'grams',
+      }.contains(unit?.trim().toLowerCase());
   int get priceMinor => (price * 100).round();
   int? get originalPriceMinor =>
       originalPrice == null ? null : (originalPrice! * 100).round();
@@ -71,6 +83,7 @@ class Product {
       reviewCount: int.tryParse(_text(json['review_count'], '0')) ?? 0,
       availability: _text(json['availability_status'], 'OUT_OF_STOCK'),
       unit: json['unit']?.toString() ?? json['pack_size']?.toString(),
+      packSize: json['pack_size']?.toString(),
     );
   }
 }
