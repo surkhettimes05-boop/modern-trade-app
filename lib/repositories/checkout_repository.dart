@@ -40,6 +40,7 @@ class CheckoutRepository {
     required Customer customer,
     required List<CartLine> lines,
     required CheckoutDetails details,
+    MemberPricingQuote? quote,
   }) async {
     if (lines.isEmpty) throw const ApiException('Your cart is empty');
     if (details.deliveryType != 'PICKUP' &&
@@ -59,7 +60,19 @@ class CheckoutRepository {
         );
       }
     }
-    final fingerprint = _fingerprint(store.id, customer.id, lines);
+    if (quote == null || quote.isExpired || quote.signedQuoteToken.length < 20 ||
+        quote.customerReference != customer.id || quote.storeReference != store.id ||
+        quote.items.length != lines.length ||
+        quote.items.map((item) => item.sku).toSet().length != lines.length ||
+        lines.any((line) => !quote.items.any((item) =>
+            item.sku == line.product.sku && item.quantity == line.quantity))) {
+      throw const ApiException('A valid accepted pricing quote is required.');
+    }
+    final fingerprint = jsonEncode([
+      _fingerprint(store.id, customer.id, lines), details.deliveryType,
+      details.name, details.phone, details.address, details.municipalityId,
+      details.wardId, details.postalCode, details.notes,
+    ]);
     final prefs = await SharedPreferences.getInstance();
     var attempt = _Attempt.read(prefs.getString(_attemptKey));
     if (attempt == null || attempt.fingerprint != fingerprint) {
@@ -105,12 +118,33 @@ class CheckoutRepository {
     }
 
     final delivery = details.deliveryType == 'DELIVERY';
+    String? addressId = activeAttempt.addressId;
+    if (delivery && addressId == null) {
+      final saved = await api.post('/api/addresses', body: {
+        'municipality_id': details.municipalityId,
+        'ward_id': details.wardId,
+        'tole_locality': details.address.trim(),
+        'postal_code': details.postalCode.trim(),
+        'phone': details.phone.trim(),
+        'address_type': 'HOME',
+        'metadata': {'recipient_name': details.name.trim()},
+      });
+      if (saved is! Map || saved['id']?.toString().isNotEmpty != true) {
+        throw const ApiException('Could not save delivery address.');
+      }
+      addressId = saved['id'].toString();
+      activeAttempt = activeAttempt.copyWith(addressId: addressId);
+      await _save(prefs, activeAttempt);
+    }
+    if (quote.isExpired) throw const ApiException('Pricing expired. Review a fresh quote.');
     final result = await api.post(
-      '/api/checkout/cod',
+      '/api/app/checkout/cod',
       body: {
         'cart_id': activeAttempt.cartId,
         'store_id': store.id,
         'idempotency_key': activeAttempt.key,
+        'signed_quote_token': quote.signedQuoteToken,
+        if (delivery) 'address_id': addressId,
         'delivery_type': details.deliveryType,
         'shipping_name': details.name,
         'shipping_phone': details.phone,
@@ -189,23 +223,27 @@ class _Attempt {
     required this.key,
     required this.fingerprint,
     this.cartId,
+    this.addressId,
     this.uploadedProductIds = const {},
   });
   final String key;
   final String fingerprint;
   final String? cartId;
+  final String? addressId;
   final Set<String> uploadedProductIds;
-  _Attempt copyWith({String? cartId, Set<String>? uploadedProductIds}) =>
+  _Attempt copyWith({String? cartId, String? addressId, Set<String>? uploadedProductIds}) =>
       _Attempt(
         key: key,
         fingerprint: fingerprint,
         cartId: cartId ?? this.cartId,
+        addressId: addressId ?? this.addressId,
         uploadedProductIds: uploadedProductIds ?? this.uploadedProductIds,
       );
   Map<String, dynamic> toJson() => {
     'key': key,
     'fingerprint': fingerprint,
     'cart_id': cartId,
+    'address_id': addressId,
     'uploaded': uploadedProductIds.toList(),
   };
   static _Attempt? read(String? raw) {
@@ -219,6 +257,7 @@ class _Attempt {
         key: map['key'].toString(),
         fingerprint: map['fingerprint'].toString(),
         cartId: map['cart_id']?.toString(),
+        addressId: map['address_id']?.toString(),
         uploadedProductIds:
             (map['uploaded'] is List ? map['uploaded'] as List : const [])
                 .map((e) => e.toString())

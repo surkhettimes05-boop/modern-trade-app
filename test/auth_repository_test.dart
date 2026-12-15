@@ -36,4 +36,29 @@ void main() {
         })));
     expect((await repo.validateSession())?.id, 'restored');
   });
+  test('Google login maps existing customer', () async {
+    final repo = AuthRepository(testApi((request) async {
+      expect(request.url.path, '/api/auth/google');
+      expect(jsonDecode(request.body), {'id_token': 'test-token'});
+      return jsonResponse({'customer': {'id': 'google-customer'}});
+    }));
+    expect((await repo.googleLogin('test-token')).customer?.id, 'google-customer');
+  });
+
+  test('Google linking requires a valid link token', () async {
+    final repo = AuthRepository(testApi((_) async =>
+        jsonResponse({'link_required': true})));
+    await expectLater(repo.googleLogin('test-token'), throwsA(isA<ApiException>()));
+  });
+
+  test('Google linking submits OTP and link token', () async {
+    final repo = AuthRepository(testApi((request) async {
+      expect(request.url.path, '/api/auth/google/link');
+      expect(jsonDecode(request.body), {
+        'link_token': 'test-link', 'phone': '9812345678', 'otp_code': '123456'
+      });
+      return jsonResponse({'customer': {'id': 'linked'}});
+    }));
+    expect((await repo.linkGoogle(linkToken: 'test-link', phone: '9812345678', code: '123456')).id, 'linked');
+  });
 }

@@ -11,6 +11,7 @@ import 'test_helpers.dart';
 
 const product = Product(
   id: 'p1',
+  sku: 'RICE',
   name: 'Rice',
   brand: 'NOVA',
   category: 'Food',
@@ -33,12 +34,23 @@ const details = CheckoutDetails(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  test('missing expired and wrong customer quotes never submit network requests', () async {
+    final repo = CheckoutRepository(testApi((_) async {
+      fail('Invalid quote must not reach network');
+    }));
+    for (final quote in [null, signedQuote('s1', 'c1', expired: true), signedQuote('s1', 'other'), signedQuote('other', 'c1')]) {
+      await expectLater(repo.checkout(store: store, customer: customer,
+        lines: const [CartLine(product: product, quantity: 1)],
+        details: details, quote: quote), throwsA(isA<ApiException>()));
+    }
+  });
 
   test('successful checkout uploads items and clears attempt', () async {
     final paths = <String>[];
     final repo = CheckoutRepository(
       testApi((request) async {
         paths.add(request.url.path);
+        if (request.url.path == '/api/addresses') return jsonResponse({'id': 'address-1'});
         if (request.url.path == '/api/shopping-cart') {
           return jsonResponse({'id': 'cart-1'});
         }
@@ -46,8 +58,10 @@ void main() {
           expect(request.method, 'PUT');
           expect(jsonDecode(request.body), {'items': [{'product_id': 'p1', 'quantity': 1}]});
         }
-        if (request.url.path == '/api/checkout/cod') {
+        if (request.url.path == '/api/app/checkout/cod') {
           final body = jsonDecode(request.body) as Map;
+          expect(body['signed_quote_token'], 'test-signed-quote-token-123456');
+          expect(body['address_id'], 'address-1');
           expect(body['shipping_municipality_id'], 1);
           expect(body['shipping_ward_id'], 2);
           expect(body.containsKey('shipping_city'), isFalse);
@@ -64,12 +78,14 @@ void main() {
       customer: customer,
       lines: const [CartLine(product: product, quantity: 1)],
       details: details,
+      quote: signedQuote('s1', 'c1'),
     );
     expect(order.id, 'order-1');
     expect(paths, [
       '/api/shopping-cart',
       '/api/shopping-cart/cart-1/items',
-      '/api/checkout/cod',
+      '/api/addresses',
+      '/api/app/checkout/cod',
     ]);
     expect(
       (await SharedPreferences.getInstance()).getString('checkout_attempt_v2'),
@@ -86,10 +102,11 @@ void main() {
       final repo = CheckoutRepository(
         testApi((request) async {
           paths.add(request.url.path);
-          if (request.url.path == '/api/shopping-cart') {
+          if (request.url.path == '/api/addresses') return jsonResponse({'id': 'address-1'});
+        if (request.url.path == '/api/shopping-cart') {
             return jsonResponse({'id': 'cart-1'});
           }
-          if (request.url.path == '/api/checkout/cod') {
+          if (request.url.path == '/api/app/checkout/cod') {
             keys.add(
               (jsonDecode(request.body) as Map)['idempotency_key'].toString(),
             );
@@ -106,6 +123,7 @@ void main() {
         customer: customer,
         lines: const [CartLine(product: product, quantity: 1)],
         details: details,
+      quote: signedQuote('s1', 'c1'),
       );
       await expectLater(
         args(),
@@ -127,6 +145,7 @@ void main() {
   test('item upload failure preserves attempt for recovery', () async {
     final repo = CheckoutRepository(
       testApi((request) async {
+        if (request.url.path == '/api/addresses') return jsonResponse({'id': 'address-1'});
         if (request.url.path == '/api/shopping-cart') {
           return jsonResponse({'id': 'cart-1'});
         }
@@ -139,6 +158,7 @@ void main() {
         customer: customer,
         lines: const [CartLine(product: product, quantity: 1)],
         details: details,
+      quote: signedQuote('s1', 'c1'),
       ),
       throwsA(isA<ApiException>()),
     );
@@ -152,6 +172,7 @@ void main() {
     late Map<String, dynamic> body;
     final repo = CheckoutRepository(
       testApi((request) async {
+        if (request.url.path == '/api/addresses') return jsonResponse({'id': 'address-1'});
         if (request.url.path == '/api/shopping-cart') {
           return jsonResponse({'id': 'cart-1'});
         }
@@ -164,6 +185,7 @@ void main() {
       store: store,
       customer: customer,
       lines: const [CartLine(product: product, quantity: 1)],
+      quote: signedQuote('s1', 'c1'),
       details: const CheckoutDetails(
         deliveryType: 'PICKUP',
         name: 'Asha',
@@ -171,7 +193,18 @@ void main() {
       ),
     );
     expect(body['delivery_type'], 'PICKUP');
+    expect(body.containsKey('address_id'), isFalse);
     expect(body.containsKey('shipping_address'), isFalse);
     expect(body.containsKey('shipping_city'), isFalse);
   });
 }
+
+MemberPricingQuote signedQuote(String store, String customer, {bool expired = false}) => MemberPricingQuote(
+  id: 'quote-1', storeReference: store, customerReference: customer,
+  items: const [MemberPricingQuoteItem(sku: 'RICE', regularUnitMinor: 79900,
+    appliedUnitMinor: 79900, savingPerUnitMinor: 0, quantity: 1,
+    lineDiscountMinor: 0, lineTotalMinor: 79900)],
+  regularSubtotalMinor: 79900, discountTotalMinor: 0, finalTotalMinor: 79900,
+  expiresAt: DateTime.now().add(Duration(minutes: expired ? -1 : 5)),
+  signedQuoteToken: 'test-signed-quote-token-123456', membershipStatus: 'ACTIVE',
+);

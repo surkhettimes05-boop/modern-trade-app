@@ -2,10 +2,11 @@ import '../core/api_client.dart';
 import '../models/models.dart';
 
 class CatalogData {
-  const CatalogData(this.products, this.categories, this.stores);
+  const CatalogData(this.products, this.categories, this.stores, {this.campaigns = const []});
   final List<Product> products;
   final List<ProductCategory> categories;
   final List<StoreLocation> stores;
+  final List<Campaign> campaigns;
 }
 
 class CatalogRepository {
@@ -24,10 +25,16 @@ class CatalogRepository {
       throw const ApiException('Catalog is empty',
           kind: ApiErrorKind.invalidResponse);
     }
+    List<Campaign> campaigns = const [];
+    try {
+      campaigns = mapList(await api.get('/api/public/campaigns', query: const {'channel': 'APP'}), Campaign.fromJson);
+    } on ApiException {
+      // Optional marketing must not disable catalogue access.
+    }
     return CatalogData(
         products,
         mapList(responses[1], ProductCategory.fromJson),
-        mapList(responses[2], StoreLocation.fromJson));
+        mapList(responses[2], StoreLocation.fromJson), campaigns: campaigns);
   }
 }
 

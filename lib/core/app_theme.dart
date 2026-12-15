@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   static const ink = Color(0xFF17221B);
   static const muted = Color(0xFF667069);
-  static const brand = Color(0xFF075D43);
-  static const brandLight = Color(0xFF0B7554);
-  static const lime = Color(0xFFD9F58B);
-  static const cream = Color(0xFFF6F3EB);
+  static const brand = Color(0xFF1E382B);
+  static const brandLight = Color(0xFF365846);
+  static const lime = Color(0xFFD4AF37);
+  static const cream = Color(0xFFF5F2EB);
   static const warm = Color(0xFFEEE9DF);
   static const line = Color(0xFFDEDFD9);
   static const danger = Color(0xFFC83D2E);

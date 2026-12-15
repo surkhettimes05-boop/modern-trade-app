@@ -104,7 +104,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       _error = null;
     });
     try {
+      final pricing = await state.requestPricingQuote();
+      if (!mounted) return;
+      final deliveryFee = _deliveryType == 'DELIVERY'
+          ? await state.checkoutRepository.deliveryQuote(
+              pricing.storeReference, _municipalityId!, _wardId!,
+              pricing.finalTotalMinor / 100)
+          : <String, dynamic>{'serviceable': true, 'delivery_fee': 0};
+      if (!mounted) return;
+      final fee = double.tryParse('${deliveryFee['delivery_fee']}');
+      if (deliveryFee['serviceable'] != true || fee == null || !fee.isFinite || fee < 0) {
+        throw const ApiException('Delivery pricing is unavailable.');
+      }
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Confirm current prices'),
+          content: Text('Items: ${formatNpr(pricing.finalTotalMinor / 100)}\nSavings: ${formatNpr(pricing.discountTotalMinor / 100)}\nMembership: ${pricing.membershipStatus}\nDelivery: ${formatNpr(fee)}\nTotal: ${formatNpr(pricing.finalTotalMinor / 100 + fee)}'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirm COD')),
+          ],
+        ),
+      );
+      if (!mounted || accepted != true) return;
       final order = await state.checkout(
+        acceptedQuote: pricing,
         deliveryType: _deliveryType,
         name: _name.text.trim(),
         phone: _phone.text.trim(),
@@ -182,7 +207,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
               ],
               selected: {_deliveryType},
-              onSelectionChanged: (value) {
+              onSelectionChanged: _busy ? null : (value) {
                 setState(() => _deliveryType = value.first);
                 _form.currentState?.validate();
               },
@@ -373,7 +398,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       color: Colors.white,
                     ),
                   )
-                : Text('Place COD order · ${formatNpr(total)}'),
+                : Text('Review prices · ${formatNpr(total)} estimate'),
           ),
         ),
       ),

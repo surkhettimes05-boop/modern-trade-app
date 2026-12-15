@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../main.dart';
+import '../models/models.dart';
 import '../widgets/common.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -11,6 +12,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final heroes = state.campaigns.where((item) => item.isHomeHero);
+    final campaign = heroes.isEmpty ? null : heroes.first;
     return RefreshIndicator(
       onRefresh: state.loadCatalog,
       child: CustomScrollView(
@@ -25,14 +28,14 @@ class HomeScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: _Hero(onShop: () => onShop(null)),
+              child: _Hero(onShop: () => onShop(null), campaign: campaign),
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 30, 16, 14),
               child: SectionHeading(
-                eyebrow: 'StoreSync opening range',
+                eyebrow: 'Explore our range',
                 title: 'Shop by category',
                 action: TextButton(
                     onPressed: () => onShop(null),
@@ -173,7 +176,8 @@ class _SearchPrompt extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.onShop});
+  const _Hero({required this.onShop, this.campaign});
+  final Campaign? campaign;
   final VoidCallback onShop;
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -184,7 +188,7 @@ class _Hero extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               Image.network(
-                'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85',
+                campaign?.imageUrl ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85',
                 fit: BoxFit.cover,
               ),
               const DecoratedBox(
@@ -209,8 +213,8 @@ class _Hero extends StatelessWidget {
                         color: AppColors.lime,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
-                        'THIS WEEK AT NOVA MART',
+                      child: Text(
+                        campaign?.subtitle ?? 'PASALHO',
                         style: TextStyle(
                           fontSize: 10,
                           letterSpacing: 1,
@@ -219,8 +223,8 @@ class _Hero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
-                      'Big savings for\neveryday living.',
+                    Text(
+                      campaign?.title ?? 'Everyday shopping,\ncloser to home.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 40,
@@ -230,8 +234,8 @@ class _Hero extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Groceries, home essentials and more — quality products at prices made for everyday life.',
+                    Text(
+                      campaign?.description ?? 'Explore groceries and everyday essentials.',
                       style: TextStyle(color: Color(0xFFEDF5F0), height: 1.5),
                     ),
                     const SizedBox(height: 24),
@@ -239,7 +243,7 @@ class _Hero extends StatelessWidget {
                       onPressed: onShop,
                       iconAlignment: IconAlignment.end,
                       icon: const Icon(Icons.arrow_forward),
-                      label: const Text("Shop today's deals"),
+                      label: Text(campaign?.ctaText ?? 'Browse products'),
                     ),
                   ],
                 ),

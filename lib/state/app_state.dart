@@ -1,20 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
+import '../core/app_config.dart';
 import '../models/models.dart';
 import '../repositories/auth_repository.dart';
 import '../repositories/cart_controller.dart';
 import '../repositories/catalog_repository.dart';
 import '../repositories/checkout_repository.dart';
 import '../repositories/customer_repository.dart';
+import '../repositories/member_pricing_repository.dart';
 
 const _fallbackProducts = <Product>[
   Product(
     id: 'opening-rice-5kg',
     sku: 'RICE-5KG',
     name: 'Premium Basmati Rice 5kg',
-    brand: 'StoreSync Select',
+    brand: 'PASALHO Select',
     category: 'Rice',
     categoryId: 'opening-1',
     description: 'Long-grain premium rice for everyday family meals.',
@@ -30,7 +35,7 @@ const _fallbackProducts = <Product>[
     id: 'opening-oil-1l',
     sku: 'OIL-1L',
     name: 'Sunflower Oil 1L',
-    brand: 'StoreSync Select',
+    brand: 'PASALHO Select',
     category: 'Cooking oil & ghee',
     categoryId: 'opening-2',
     description: 'Refined sunflower oil for daily cooking.',
@@ -46,7 +51,7 @@ const _fallbackProducts = <Product>[
     id: 'opening-water-1l',
     sku: 'WATER-1L',
     name: 'Mineral Water 1L',
-    brand: 'StoreSync Select',
+    brand: 'PASALHO Select',
     category: 'Water',
     categoryId: 'opening-3',
     description: 'Purified mineral water for home and on-the-go.',
@@ -77,7 +82,7 @@ const _fallbackProducts = <Product>[
     id: 'opening-detergent',
     sku: 'LAUNDRY-1KG',
     name: 'Everyday Laundry Detergent 1kg',
-    brand: 'StoreSync Select',
+    brand: 'PASALHO Select',
     category: 'Laundry',
     categoryId: 'opening-5',
     description: 'Reliable cleaning power for everyday laundry.',
@@ -92,7 +97,7 @@ const _fallbackProducts = <Product>[
     id: 'opening-shampoo',
     sku: 'SHAMPOO-340',
     name: 'Daily Care Shampoo 340ml',
-    brand: 'StoreSync Select',
+    brand: 'PASALHO Select',
     category: 'Hair care',
     categoryId: 'opening-6',
     description: 'Gentle everyday shampoo for the whole household.',
@@ -119,15 +124,56 @@ class AppState extends ChangeNotifier {
     catalogRepository = CatalogRepository(this.api);
     checkoutRepository = CheckoutRepository(this.api);
     customerRepository = CustomerRepository(this.api);
+    memberPricingRepository = MemberPricingRepository(this.api);
     this.api.onSessionExpired = _onSessionExpired;
   }
 
   final ApiClient api;
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _googleAuthSubscription;
+  bool _googleInitializationAttempted = false;
+  bool googleSignInReady = false;
+  bool googleAuthBusy = false;
+  String? googleAuthError;
+  String? pendingGoogleLinkToken;
+  String? pendingGoogleEmail;
   late final AuthRepository authRepository;
   late final CatalogRepository catalogRepository;
   late final CheckoutRepository checkoutRepository;
   late final CustomerRepository customerRepository;
+  late final MemberPricingRepository memberPricingRepository;
+
+  Future<MemberPricingQuote> requestPricingQuote() async {
+    final store = selectedStore;
+    final buyer = customer;
+    if (store == null || buyer == null || usingFallbackCatalog ||
+        store.temporarilyClosed || store.id == 'offline-store' || cart.isEmpty) {
+      throw const ApiException('Sign in and choose a live store with a nonempty cart.');
+    }
+    final quote = await memberPricingRepository.createQuote(
+      storeId: store.id,
+      lines: cart,
+    );
+    validatePricingQuote(quote);
+    return quote;
+  }
+
+  void validatePricingQuote(MemberPricingQuote quote) {
+    final lines = cart;
+    final quantities = {for (final line in lines) line.product.sku: line.quantity};
+    if (quote.isExpired || quote.signedQuoteToken.isEmpty ||
+        quote.customerReference != customer?.id ||
+        quote.storeReference != selectedStore?.id ||
+        usingFallbackCatalog || selectedStore?.temporarilyClosed == true ||
+        quantities.length != lines.length || quote.items.length != lines.length ||
+        quote.items.map((item) => item.sku).toSet().length != lines.length ||
+        quote.items.any((item) => quantities[item.sku] != item.quantity)) {
+      throw const ApiException('Pricing changed or expired. Review a fresh quote.');
+    }
+  }
+
   final CartController cartController = CartController();
+  List<Campaign> campaigns = const [];
   List<Product> products = const [];
   List<ProductCategory> categories = const [];
   List<StoreLocation> stores = const [];
@@ -157,12 +203,16 @@ class AppState extends ChangeNotifier {
       cart.fold(0, (sum, line) => sum + line.totalMinor);
   double get cartSubtotal => cartSubtotalMinor / 100;
   bool get isSignedIn => customer != null;
+  bool get googleSignInConfigured => AppConfig.googleWebClientId.isNotEmpty;
+  bool get googleNativeButtonSupported =>
+      googleSignInReady && !kIsWeb && _googleSignIn.supportsAuthenticate();
 
   Future<void> initialize() async {
     loading = true;
     notifyListeners();
     try {
       await api.restoreSession();
+      await _initializeGoogleSignIn();
       await loadCatalog();
       await cartController.restore(products);
       final prefs = await SharedPreferences.getInstance();
@@ -184,17 +234,19 @@ class AppState extends ChangeNotifier {
     try {
       final catalog = await catalogRepository.load();
       products = catalog.products;
+      campaigns = catalog.campaigns;
       categories = catalog.categories;
       stores = catalog.stores;
       usingFallbackCatalog = false;
     } catch (exception) {
       products = _fallbackProducts;
+      campaigns = const [];
       categories = _fallbackCategories;
       stores = const [
         StoreLocation(
           id: 'offline-store',
-          name: 'NOVA MART',
-          address: 'Connect to the StoreSync API for live availability',
+          name: 'PASALHO',
+          address: 'Live availability currently unavailable',
         ),
       ];
       usingFallbackCatalog = true;
@@ -244,6 +296,150 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _initializeGoogleSignIn() async {
+    if (_googleInitializationAttempted || !googleSignInConfigured) return;
+    _googleInitializationAttempted = true;
+
+    try {
+      final iosClientId = AppConfig.googleIosClientId.isNotEmpty
+          ? AppConfig.googleIosClientId
+          : null;
+      await _googleSignIn.initialize(
+        clientId: kIsWeb
+            ? AppConfig.googleWebClientId
+            : defaultTargetPlatform == TargetPlatform.iOS
+                ? iosClientId
+                : null,
+        serverClientId: kIsWeb ? null : AppConfig.googleWebClientId,
+      );
+      googleSignInReady = true;
+
+      if (kIsWeb) {
+        _googleAuthSubscription =
+            _googleSignIn.authenticationEvents.listen((event) {
+          if (event is GoogleSignInAuthenticationEventSignIn) {
+            unawaited(_handleGoogleAccount(event.user));
+          }
+        }, onError: (Object error) {
+          googleAuthBusy = false;
+          googleAuthError = _googleErrorMessage(error);
+          notifyListeners();
+        });
+      }
+    } catch (error) {
+      googleSignInReady = false;
+      googleAuthError = _googleErrorMessage(error);
+    }
+  }
+
+  Future<void> startGoogleSignIn() async {
+    if (!googleSignInConfigured || !googleSignInReady) {
+      throw const ApiException('Google sign-in is not configured yet.');
+    }
+    if (kIsWeb) {
+      throw const ApiException(
+        'Use the Google sign-in button to continue in your browser.',
+      );
+    }
+    if (!_googleSignIn.supportsAuthenticate()) {
+      throw const ApiException('Google sign-in is unavailable on this device.');
+    }
+
+    googleAuthBusy = true;
+    googleAuthError = null;
+    notifyListeners();
+    try {
+      final account = await _googleSignIn.authenticate();
+      await _handleGoogleAccount(account);
+    } catch (error) {
+      googleAuthBusy = false;
+      googleAuthError = _googleErrorMessage(error);
+      notifyListeners();
+      if (error is ApiException) rethrow;
+      throw ApiException(googleAuthError ?? 'Google sign-in failed.');
+    }
+  }
+
+  Future<void> _handleGoogleAccount(GoogleSignInAccount account) async {
+    googleAuthBusy = true;
+    googleAuthError = null;
+    notifyListeners();
+    try {
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw const ApiException(
+          'Google did not return a valid identity token. Please try again.',
+        );
+      }
+      final result = await authRepository.googleLogin(idToken);
+      if (result.customer != null) {
+        customer = result.customer;
+        pendingGoogleLinkToken = null;
+        pendingGoogleEmail = null;
+      } else if (result.linkRequired) {
+        pendingGoogleLinkToken = result.linkToken;
+        pendingGoogleEmail = result.email;
+      } else {
+        throw const ApiException('Google sign-in returned an invalid response.');
+      }
+    } catch (error) {
+      googleAuthError = _googleErrorMessage(error);
+      if (!kIsWeb) rethrow;
+    } finally {
+      googleAuthBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> linkGoogleWithOtp(String phone, String code) async {
+    final linkToken = pendingGoogleLinkToken;
+    if (linkToken == null || linkToken.isEmpty) {
+      throw const ApiException(
+        'Google linking session expired. Start Google sign-in again.',
+      );
+    }
+    customer = await authRepository.linkGoogle(
+      linkToken: linkToken,
+      phone: phone,
+      code: code,
+    );
+    pendingGoogleLinkToken = null;
+    pendingGoogleEmail = null;
+    googleAuthError = null;
+    notifyListeners();
+  }
+
+  Future<void> cancelGoogleLink() async {
+    pendingGoogleLinkToken = null;
+    pendingGoogleEmail = null;
+    googleAuthError = null;
+    if (googleSignInReady) {
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {
+        // Pasalho's own session remains authoritative; provider sign-out is best effort.
+      }
+    }
+    notifyListeners();
+  }
+
+  void clearGoogleAuthError() {
+    if (googleAuthError == null) return;
+    googleAuthError = null;
+    notifyListeners();
+  }
+
+  String _googleErrorMessage(Object error) {
+    if (error is ApiException) return error.message;
+    if (error is GoogleSignInException) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        return 'Google sign-in was canceled.';
+      }
+      return 'Google sign-in is unavailable. Check the app configuration and try again.';
+    }
+    return 'Google sign-in failed. Please try again.';
+  }
+
   Future<void> requestOtp(String phone) => authRepository.requestOtp(phone);
 
   Future<void> verifyOtp(String phone, String code) async {
@@ -265,7 +461,16 @@ class AppState extends ChangeNotifier {
     try {
       await authRepository.logout();
     } finally {
+      if (googleSignInReady) {
+        try {
+          await _googleSignIn.signOut();
+        } catch (_) {
+          // Pasalho session logout must succeed even if provider sign-out fails.
+        }
+      }
       customer = null;
+      pendingGoogleLinkToken = null;
+      pendingGoogleEmail = null;
       notifyListeners();
     }
   }
@@ -273,6 +478,7 @@ class AppState extends ChangeNotifier {
   Future<List<CustomerOrder>> loadOrders() => customerRepository.loadOrders();
 
   Future<CustomerOrder> checkout({
+    MemberPricingQuote? acceptedQuote,
     required String deliveryType,
     required String name,
     required String phone,
@@ -289,14 +495,17 @@ class AppState extends ChangeNotifier {
       );
     }
     final store = selectedStore;
-    if (store == null || store.id == 'offline-store') {
+    if (usingFallbackCatalog || store == null || store.id == 'offline-store' || store.temporarilyClosed) {
       throw const ApiException('Choose a live store before checkout');
     }
     if (cart.isEmpty) throw const ApiException('Your cart is empty');
+    if (acceptedQuote == null) throw const ApiException('Review the server pricing quote first.');
+    validatePricingQuote(acceptedQuote);
     final order = await checkoutRepository.checkout(
       store: store,
       customer: customer!,
       lines: cart,
+      quote: acceptedQuote,
       details: CheckoutDetails(
         deliveryType: deliveryType,
         name: name,
@@ -319,6 +528,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(_googleAuthSubscription?.cancel());
     api.close();
     super.dispose();
   }
