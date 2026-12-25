@@ -14,105 +14,12 @@ import '../repositories/checkout_repository.dart';
 import '../repositories/customer_repository.dart';
 import '../repositories/member_pricing_repository.dart';
 
-const _fallbackProducts = <Product>[
-  Product(
-    id: 'opening-rice-5kg',
-    sku: 'RICE-5KG',
-    name: 'Premium Basmati Rice 5kg',
-    brand: 'PASALHO Select',
-    category: 'Rice',
-    categoryId: 'opening-1',
-    description: 'Long-grain premium rice for everyday family meals.',
-    imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=900&q=82',
-    price: 799,
-    originalPrice: 999,
-    rating: 4.8,
-    reviewCount: 42,
-    availability: 'AVAILABLE',
-    unit: '5 kg bag',
-  ),
-  Product(
-    id: 'opening-oil-1l',
-    sku: 'OIL-1L',
-    name: 'Sunflower Oil 1L',
-    brand: 'PASALHO Select',
-    category: 'Cooking oil & ghee',
-    categoryId: 'opening-2',
-    description: 'Refined sunflower oil for daily cooking.',
-    imageUrl: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=900&q=82',
-    price: 179,
-    originalPrice: 219,
-    rating: 4.7,
-    reviewCount: 35,
-    availability: 'AVAILABLE',
-    unit: '1 L bottle',
-  ),
-  Product(
-    id: 'opening-water-1l',
-    sku: 'WATER-1L',
-    name: 'Mineral Water 1L',
-    brand: 'PASALHO Select',
-    category: 'Water',
-    categoryId: 'opening-3',
-    description: 'Purified mineral water for home and on-the-go.',
-    imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=900&q=82',
-    price: 25,
-    originalPrice: 30,
-    rating: 4.6,
-    reviewCount: 28,
-    availability: 'AVAILABLE',
-    unit: '1 L bottle',
-  ),
-  Product(
-    id: 'opening-noodles',
-    sku: 'NOODLES-FAM',
-    name: 'Instant Noodles Family Pack',
-    brand: 'Wai Wai',
-    category: 'Instant noodles',
-    categoryId: 'opening-4',
-    description: 'Fast, familiar pantry comfort for busy days.',
-    imageUrl: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=82',
-    price: 120,
-    rating: 4.7,
-    reviewCount: 31,
-    availability: 'AVAILABLE',
-    unit: '5 x 70 g',
-  ),
-  Product(
-    id: 'opening-detergent',
-    sku: 'LAUNDRY-1KG',
-    name: 'Everyday Laundry Detergent 1kg',
-    brand: 'PASALHO Select',
-    category: 'Laundry',
-    categoryId: 'opening-5',
-    description: 'Reliable cleaning power for everyday laundry.',
-    imageUrl: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=900&q=82',
-    price: 245,
-    rating: 4.5,
-    reviewCount: 24,
-    availability: 'AVAILABLE',
-    unit: '1 kg pack',
-  ),
-  Product(
-    id: 'opening-shampoo',
-    sku: 'SHAMPOO-340',
-    name: 'Daily Care Shampoo 340ml',
-    brand: 'PASALHO Select',
-    category: 'Hair care',
-    categoryId: 'opening-6',
-    description: 'Gentle everyday shampoo for the whole household.',
-    imageUrl: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=900&q=82',
-    price: 299,
-    rating: 4.4,
-    reviewCount: 19,
-    availability: 'AVAILABLE',
-    unit: '340 ml bottle',
-  ),
-];
+import '../repositories/storefront_feed.dart';
 
 class AppState extends ChangeNotifier {
   AppState({ApiClient? api})
-    : api =
+    : _productionClient = api == null,
+      api =
           api ??
           ApiClient(
             baseUrl: const String.fromEnvironment(
@@ -129,6 +36,8 @@ class AppState extends ChangeNotifier {
   }
 
   final ApiClient api;
+  final bool _productionClient;
+  static const _requestOnly = bool.fromEnvironment('PASALHO_WHATSAPP_ONLY');
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   StreamSubscription<GoogleSignInAuthenticationEvent>? _googleAuthSubscription;
   bool _googleInitializationAttempted = false;
@@ -187,7 +96,7 @@ class AppState extends ChangeNotifier {
     try {
       final response = await api.get('/api/public/app-checkout-status')
           .timeout(const Duration(seconds: 5));
-      appCheckoutEnabled = response is Map && response['enabled'] == true;
+      appCheckoutEnabled = !usingFallbackCatalog && response is Map && response['enabled'] == true;
     } catch (_) {
       appCheckoutEnabled = false;
     }
@@ -245,26 +154,41 @@ class AppState extends ChangeNotifier {
   Future<void> loadCatalog() async {
     error = null;
     try {
-      final catalog = await catalogRepository.load();
+      if (_requestOnly && _productionClient) {
+        await _loadRequestCatalogue();
+        return;
+      }
+      final catalog = await catalogRepository.load().timeout(const Duration(seconds: 7));
       products = catalog.products;
       campaigns = catalog.campaigns;
       categories = catalog.categories;
       stores = catalog.stores;
       usingFallbackCatalog = false;
     } catch (exception) {
-      products = _fallbackProducts;
-      campaigns = const [];
-      categories = _fallbackCategories;
-      stores = const [
-        StoreLocation(
-          id: 'offline-store',
-          name: 'PASALHO',
-          address: 'Live availability currently unavailable',
-        ),
-      ];
-      usingFallbackCatalog = true;
-      error = 'Live catalog unavailable. Showing the opening range.';
+      await _loadRequestCatalogue();
+      return;
     }
+    notifyListeners();
+  }
+
+  Future<void> _loadRequestCatalogue() async {
+    products = await loadPublishedListings(fetch: _productionClient);
+    usingFallbackCatalog = true;
+    appCheckoutEnabled = false;
+    campaigns = const [];
+    categories = {
+      for (final p in products)
+        p.categoryId ?? p.category: ProductCategory(
+          id: p.categoryId ?? p.category,
+          name: p.category,
+          slug: p.category.toLowerCase().replaceAll(' ', '-'),
+          skuCount: products.where((v) => v.category == p.category).length,
+        ),
+    }.values.toList();
+    stores = const [
+      StoreLocation(id: 'offline-store', name: 'PASALHO', address: 'Birendranagar · Confirm on WhatsApp'),
+    ];
+    selectedStore = stores.first;
     notifyListeners();
   }
 
@@ -545,37 +469,4 @@ class AppState extends ChangeNotifier {
     api.close();
     super.dispose();
   }
-}
-
-const _fallbackCategories = <ProductCategory>[
-  ProductCategory(id: 'opening-1', name: 'Rice', slug: 'rice', skuCount: 25),
-  ProductCategory(
-    id: 'opening-2',
-    name: 'Cooking oil & ghee',
-    slug: 'cooking-oil-ghee',
-    skuCount: 25,
-  ),
-  ProductCategory(id: 'opening-3', name: 'Water', slug: 'water', skuCount: 8),
-  ProductCategory(
-    id: 'opening-4',
-    name: 'Instant noodles',
-    slug: 'instant-noodles',
-    skuCount: 25,
-  ),
-  ProductCategory(
-    id: 'opening-5',
-    name: 'Laundry',
-    slug: 'laundry',
-    skuCount: 25,
-  ),
-  ProductCategory(
-    id: 'opening-6',
-    name: 'Hair care',
-    slug: 'hair-care',
-    skuCount: 25,
-  ),
-];
-
-extension _FirstOrNull<T> on Iterable<T> {
-  T? get firstOrNull => isEmpty ? null : first;
 }

@@ -74,13 +74,13 @@ class CartScreen extends StatelessWidget {
                   child: ElevatedButton.icon(
                     icon: const Icon(Icons.chat_outlined),
                     label: const Text('Review WhatsApp request'),
-                    onPressed: state.usingFallbackCatalog || !state.cart.every((line) => line.product.isAvailable)
+                    onPressed: !state.cart.every((line) => line.product.isAvailable)
                         ? null : () => Navigator.push<void>(context, MaterialPageRoute(
                             builder: (_) => RequestScreen(lines: state.cart))),
                   ),
                 ),
                 if (state.usingFallbackCatalog)
-                  const Text('Reconnect to the live catalogue before sending a request.'),
+                  const Text('Estimated prices only. Send your list for staff confirmation.'),
                 if (state.appCheckoutEnabled && !state.usingFallbackCatalog)
                 SizedBox(
                   width: double.infinity,

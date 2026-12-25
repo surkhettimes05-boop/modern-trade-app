@@ -61,7 +61,7 @@ class _AppShellState extends State<AppShell> {
                     width: double.infinity,
                     child: Center(
                       child: Text(
-                        'Offline preview · live stock unavailable',
+                        'Offline preview Â· live stock unavailable',
                         style: TextStyle(
                             fontSize: 11, fontWeight: FontWeight.w700),
                       ),
