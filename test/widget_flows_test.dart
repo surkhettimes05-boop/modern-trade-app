@@ -67,7 +67,7 @@ void main() {
 
   testWidgets('cart checkout requires sign in and navigates to login',
       (tester) async {
-    final state = AppState()..products = const [widgetProduct];
+    final state = AppState()..appCheckoutEnabled = true..products = const [widgetProduct];
     await state.addToCart(widgetProduct);
     await tester
         .pumpWidget(scoped(state, Scaffold(body: CartScreen(onShop: () {}))));

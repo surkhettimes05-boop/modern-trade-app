@@ -5,6 +5,7 @@ import '../main.dart';
 import '../models/models.dart';
 import '../widgets/common.dart';
 import 'checkout_screen.dart';
+import 'request_screen.dart';
 import 'login_screen.dart';
 
 class CartScreen extends StatelessWidget {
@@ -48,7 +49,7 @@ class CartScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Expanded(child: Text('Subtotal')),
+                    const Expanded(child: Text('Estimated subtotal')),
                     Text(
                       formatNpr(state.cartSubtotal),
                       style: const TextStyle(
@@ -61,13 +62,26 @@ class CartScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Delivery charges are confirmed at checkout',
+                        'Confirm stock, prices and delivery with PASALHO.',
                         style: TextStyle(color: AppColors.muted, fontSize: 11),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 13),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.chat_outlined),
+                    label: const Text('Review WhatsApp request'),
+                    onPressed: !state.cart.every((line) => line.product.isAvailable)
+                        ? null : () => Navigator.push<void>(context, MaterialPageRoute(
+                            builder: (_) => RequestScreen(lines: state.cart))),
+                  ),
+                ),
+                if (state.usingFallbackCatalog)
+                  const Text('Estimated prices only. Send your list for staff confirmation.'),
+                if (state.appCheckoutEnabled && !state.usingFallbackCatalog)
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
