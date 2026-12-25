@@ -207,7 +207,7 @@ class Product {
       id: _text(json['id']),
       sku: json['sku']?.toString(),
       name: _text(json['name'], 'Product'),
-      brand: _text(json['brand'], 'NOVA MART'),
+      brand: _text(json['brand'], 'PASALHO'),
       category: _text(json['category_name'], 'Everyday essentials'),
       categoryId: json['category_id']?.toString(),
       description: _text(json['description']),
@@ -219,7 +219,7 @@ class Product {
       rating: _number(json['rating']),
       reviewCount: int.tryParse(_text(json['review_count'], '0')) ?? 0,
       availability: _text(json['availability_status'], 'OUT_OF_STOCK'),
-      unit: json['unit']?.toString() ?? json['pack_size']?.toString(),
+      unit: [json['pack_size'], json['unit']].whereType<String>().where((part) => part.trim().isNotEmpty).toSet().join(' '),
     );
   }
 }

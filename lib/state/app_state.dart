@@ -181,6 +181,18 @@ class AppState extends ChangeNotifier {
   Customer? customer;
   bool loading = true;
   bool usingFallbackCatalog = false;
+  bool appCheckoutEnabled = false;
+
+  Future<void> refreshAppCheckout() async {
+    try {
+      final response = await api.get('/api/public/app-checkout-status')
+          .timeout(const Duration(seconds: 5));
+      appCheckoutEnabled = response is Map && response['enabled'] == true;
+    } catch (_) {
+      appCheckoutEnabled = false;
+    }
+    notifyListeners();
+  }
   String? error;
 
   List<CartLine> get cart => cartController.quantities.entries
@@ -214,6 +226,7 @@ class AppState extends ChangeNotifier {
       await api.restoreSession();
       await _initializeGoogleSignIn();
       await loadCatalog();
+      if (!usingFallbackCatalog) unawaited(refreshAppCheckout());
       await cartController.restore(products);
       final prefs = await SharedPreferences.getInstance();
       final savedStore = prefs.getString('selected_store');
